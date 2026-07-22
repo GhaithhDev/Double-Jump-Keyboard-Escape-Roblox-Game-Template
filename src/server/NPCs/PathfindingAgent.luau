@@ -128,7 +128,7 @@ end
 function PathfindingAgent.HasLineOfSight(fromCFrame: CFrame, toPos: Vector3, params: RaycastParams, modelSize: Vector3): boolean
 	for _, fromPoint in getLosSamplePoints(fromCFrame,modelSize) do
 		local result = workspace:Raycast(fromPoint, toPos - fromPoint, params)
-		if result then
+		if result and result.Instance.Parent.Parent.Name ~= "Keycaps" then
 			return false
 		end
 	end

@@ -23,6 +23,10 @@ function DeathService.KillPlayer(player: Player, stageNumber: number?)
 	local character = player.Character
 	if not character then return end
 
+	local humanoid = character:FindFirstChild("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
 	if debounce[player] then return end
 	debounce[player] = true
 	task.delay(DEBOUNCE_TIME, function()
