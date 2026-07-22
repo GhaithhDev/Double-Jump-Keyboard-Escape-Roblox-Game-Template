@@ -28,16 +28,24 @@ local markerRegistrations = {} -- [animationName] = { {markerName, callback}, ..
 -- Play/Resume remote for it arrives, especially right after PathfindingAgent
 -- parents a freshly cloned model.
 local function getAnimator(character: Model?): Animator?
-	if not character then return nil end
+	if not character then
+		return nil
+	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
-	if not humanoid then return nil end
+	if not humanoid then
+		return nil
+	end
 	return humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 5)
 end
 
 -- Registers a callback fired whenever ANY character's track for animationName crosses
 -- markerName. Runs on every client independently (including bystanders watching someone
 -- else's animation) since it's wired at track-creation time, not per-Play-call — see getTrack.
-function AnimationController.OnMarkerReached(animationName: string, markerName: string, callback: (character: Model, ...any) -> ())
+function AnimationController.OnMarkerReached(
+	animationName: string,
+	markerName: string,
+	callback: (character: Model, ...any) -> ()
+)
 	local registrations = markerRegistrations[animationName]
 	if not registrations then
 		registrations = {}
@@ -108,6 +116,7 @@ function AnimationController.Play(
 	print("trying to play " .. animationName .. " animatino")
 	local animator = getAnimator(character)
 	if not animator then
+		warn("No animator, failed to play animation ", character)
 		return nil
 	end
 
@@ -138,13 +147,40 @@ end
 -- Continues an already-loaded track from wherever it left off (AnimationTrack
 -- retains TimePosition across Stop/Play) — assumes Play was already called on
 -- this (character, animationName) pair at least once; warns otherwise.
-function AnimationController.Resume(character: Model?, animationName: string, fadeTime: number?, weight: number?, speed: number?)
+function AnimationController.Resume(
+	character: Model?,
+	animationName: string,
+	fadeTime: number?,
+	weight: number?,
+	speed: number?
+)
 	local track = getCachedTrack(character, animationName)
 	if not track then
-		warn("AnimationController: cannot resume", animationName, "- never loaded for", character and character.Name or "<nil character>")
+		warn(
+			"AnimationController: cannot resume",
+			animationName,
+			"- never loaded for",
+			character and character.Name or "<nil character>"
+		)
 		return
 	end
 	track:Play(fadeTime, weight, speed)
+end
+
+local function RequestAnimationsFor(instance: Instance)
+	if not instance:IsA("Humanoid") then
+		return
+	end
+	print("added ", instance)
+	local character = instance.Parent
+	local animator = getAnimator(character)
+	if not animator or (loadedTracks[animator] and next(loadedTracks[animator])) then
+		return -- already has tracks loaded (Play already succeeded normally) - nothing to resync
+	end
+	task.spawn(function()
+		Net:Invoke(RemoteConfig.Animations.RequestAnimationState.Name, character)
+		print("requesting animations for ", instance)
+	end)
 end
 
 function AnimationController.Start()
@@ -154,9 +190,27 @@ function AnimationController.Start()
 	Net:Connect(RemoteConfig.Animations.StopAnimation.Name, function(character, animationName, fadeTime)
 		AnimationController.Stop(character, animationName, fadeTime)
 	end)
-	Net:Connect(RemoteConfig.Animations.ResumeAnimation.Name, function(character, animationName, fadeTime, weight, speed)
-		AnimationController.Resume(character, animationName, fadeTime, weight, speed)
-	end)
+	Net:Connect(
+		RemoteConfig.Animations.ResumeAnimation.Name,
+		function(character, animationName, fadeTime, weight, speed)
+			AnimationController.Resume(character, animationName, fadeTime, weight, speed)
+		end
+	)
+
+	-- A character can stream in (StreamingEnabled) after the original
+	-- Play/Resume remotes for it already fired-and-dropped (character arrived
+	-- nil since it hadn't replicated to us yet) - the original identity is
+	-- lost at that point, so we can't retry those specific calls. Instead,
+	-- detect the character becoming locally visible and ask the server to
+	-- resync just that one character's animation state.
+	local zombies = workspace:WaitForChild("Functional")
+	:WaitForChild("Spawns")
+	:WaitForChild("Zombies")
+	
+	for _, zombie in zombies:GetDescendants() do
+		RequestAnimationsFor(zombie)
+	end
+	zombies.DescendantAdded:Connect(RequestAnimationsFor)
 end
 
 return AnimationController

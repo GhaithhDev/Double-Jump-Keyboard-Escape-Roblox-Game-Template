@@ -72,25 +72,45 @@ function AnimationService.Resume(character: Model, animationName: string, fadeTi
 	Net:RemoteEvent(RemoteConfig.Animations.ResumeAnimation.Name):FireAllClients(character, animationName, fadeTime, weight, speed)
 end
 
--- Replays every animation ever Play'd for each character (not just the
+-- Replays every animation ever Play'd for a character (not just the
 -- currently-active one) - a track that was Play'd then Stop'd during warm-up
--- (e.g. ZombieWalk) still needs to be loaded on a late joiner's client, since
+-- (e.g. ZombieWalk) still needs to be loaded on the receiving client, since
 -- future Resume calls for it assume the track was already loaded and don't
--- resend looped/priority themselves.
+-- resend looped/priority themselves. Shared by the late-joiner replay below
+-- and by RequestAnimationState (a client whose character streamed in late).
+local function replayAnimationsTo(player: Player, character: Model)
+	local meta = animationMeta[character]
+	if not meta then
+		return
+	end
+
+	local activeAnimationName = activeAnimations[character]
+	for animationName, animMeta in meta do
+		Net:RemoteEvent(RemoteConfig.Animations.PlayAnimation.Name):FireClient(
+			player, character, animationName, animMeta.looped, animMeta.priority)
+
+		if animationName ~= activeAnimationName then
+			Net:RemoteEvent(RemoteConfig.Animations.StopAnimation.Name):FireClient(player, character, animationName)
+		end
+	end
+end
+
 function AnimationService.Init()
 	Players.PlayerAdded:Connect(function(player)
-		for character, meta in animationMeta do
-			local activeAnimationName = activeAnimations[character]
-
-			for animationName, animMeta in meta do
-				Net:RemoteEvent(RemoteConfig.Animations.PlayAnimation.Name):FireClient(
-					player, character, animationName, animMeta.looped, animMeta.priority)
-
-				if animationName ~= activeAnimationName then
-					Net:RemoteEvent(RemoteConfig.Animations.StopAnimation.Name):FireClient(player, character, animationName)
-				end
-			end
+		for character in animationMeta do
+			replayAnimationsTo(player, character)
 		end
+	end)
+
+	-- A client's character can stream in (StreamingEnabled) after the
+	-- original Play/Resume remotes for it already fired-and-dropped (the
+	-- character arrived nil since it hadn't replicated yet) - the client
+	-- detects this locally and requests a resync for that one character.
+	Net:Handle(RemoteConfig.Animations.RequestAnimationState.Name, function(player, character)
+		if typeof(character) ~= "Instance" or not character:IsA("Model") then
+			return
+		end
+		replayAnimationsTo(player, character)
 	end)
 end
 

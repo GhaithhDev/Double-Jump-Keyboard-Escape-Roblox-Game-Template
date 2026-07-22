@@ -59,6 +59,10 @@ return {
 		PlayAnimation = { Name = "PlayAnimation", Type = "Event" },
 		StopAnimation = { Name = "StopAnimation", Type = "Event" },
 		ResumeAnimation = { Name = "ResumeAnimation", Type = "Event" },
+		-- Function so a client whose character just streamed in can request a
+		-- resync for that one character - same late-join replay logic as
+		-- AnimationService.Init(), just scoped per-character instead of per-player.
+		RequestAnimationState = { Name = "RequestAnimationState", Type = "Function" },
 	},
 
 	Shop = {

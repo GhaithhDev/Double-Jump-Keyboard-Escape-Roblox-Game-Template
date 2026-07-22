@@ -25,7 +25,7 @@ local PathfindingAgent = {}
 
 --//Configs
 local BasePathFindingConfig = require(ReplicatedStorage.Shared.Configs.BasePathFindingConfig)
-local DEBUG = true
+local DEBUG = false
 PathfindingAgent.DEFAULT_AGENT_PARAMS = {
 	AgentRadius = 2,
 	AgentHeight = 5,
@@ -156,7 +156,7 @@ function PathfindingAgent.MoveToward(state, toPos: Vector3, opts: { computeBudge
 
 	local losParams = state._losParams or PathfindingAgent.BuildLosParams(state.model)
 	if PathfindingAgent.HasLineOfSight(state.root.CFrame, toPos, losParams, state.model:GetExtentsSize()) then
-		debugPrint( "[" .. state.model.Name .. "]" .. "LOS clear, moving straight to: ", toPos)
+		
 		PathfindingAgent.StopPath(state)
 		state.humanoid:MoveTo(toPos)
 	else

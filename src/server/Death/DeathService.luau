@@ -13,7 +13,7 @@ local DeathService = {}
 
 local debounce = {}
 
--- Teleports the player back to the hub spawner and, if a stage is given,
+-- Respawns the player at the hub spawner and, if a stage is given,
 -- offers a paid revive back to it (one shared DevProducts.ReviveToPreviousStage
 -- product for every stage, independent of Skip to Stage pricing - see
 -- TeleportService.onRequestRevive, which the client's Revive button fires
@@ -29,10 +29,12 @@ function DeathService.KillPlayer(player: Player, stageNumber: number?)
 		debounce[player] = nil
 	end)
 
-	local spawner = workspace.Functional.PlayerSpawners:GetChildren()[1]
-	if spawner then
-		character:PivotTo(spawner.CFrame + TELEPORT_OFFSET)
-	end
+	task.defer(function()
+		
+		if player.Character and player.Character:FindFirstChild("Humanoid") then
+			player.Character.Humanoid.Health = 0
+		end
+	end)
 
 	if stageNumber then
 		local reviveProductId = MonetizationConfig.DevProducts.ReviveToPreviousStage

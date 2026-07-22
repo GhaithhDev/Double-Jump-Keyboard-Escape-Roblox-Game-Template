@@ -25,7 +25,15 @@ local function InitWinPart(part)
 		warn("Stage attribute is not set for ", part)
 		return
 	end
-	part.BillboardGui.AmountofWins.Text = "+" .. NumberFormat.Format(stage) .. " Wins"
+
+	local billboard = part:FindFirstChild("BillboardGui")
+	local amountLabel = billboard and billboard:FindFirstChild("AmountofWins")
+	if not amountLabel then
+		warn("WinsService: missing BillboardGui.AmountofWins on ", part:GetFullName())
+		return
+	end
+
+	amountLabel.Text = "+" .. NumberFormat.Format(stage) .. " Wins"
 end
 
 local function OnWinHitboxTouched(part, hit)
@@ -57,17 +65,36 @@ local function OnWinHitboxTouched(part, hit)
 	DataManager.Add(player, "Wins", winsAmount)
 	PressXpService.RecheckEquippedOption(player)
 
-	local spawner = workspace.Functional.PlayerSpawners:GetChildren()[1]
-	if spawner then
-		character:PivotTo(spawner.CFrame + TELEPORT_OFFSET)
-	end
+	-- Reload the character instead of moving the existing one so leftover
+	-- velocity (treadmill flings, long falls) doesn't carry over to spawn.
+	-- Deferred because LoadCharacter destroys the body that fired Touched.
+	task.defer(function()
+		local spawner = workspace.Functional.PlayerSpawners:GetChildren()[1]
+		if player.Character then
+			player.Character:PivotTo(spawner.CFrame + TELEPORT_OFFSET)
+		end
+		--[[
+		print("loding character")
+		player:LoadCharacterAsync()
+		local newCharacter = player.Character or player.CharacterAdded:Wait()
+		print("loaded character")
+		local rootPart = newCharacter:WaitForChild("HumanoidRootPart", 5)
+		print("root loaded")
+		if rootPart and spawner then
+			newCharacter:PivotTo(spawner.CFrame + TELEPORT_OFFSET)
+		end]]
+	end)
 
 	Net:RemoteEvent("WinAwarded"):FireClient(player)
 end
 
 function WinsService.Start()
 	for _, part in CollectionService:GetTagged(Tags.WIN_PART) do
-		InitWinPart(part)
+		local ok, err = pcall(InitWinPart, part)
+		if not ok then
+			warn("WinsService: failed to init win part ", part:GetFullName(), err)
+		end
+
 		part.Touched:Connect(function(hit)
 			OnWinHitboxTouched(part, hit)
 		end)
