@@ -3,10 +3,6 @@ return {
 		WinAwarded = { Name = "WinAwarded", Type = "Event" },
 	},
 
-	Speed = {
-		SetCustomSpeed = { Name = "SetCustomSpeed", Type = "Event" },
-	},
-
 	Treadmill = {
 		ToggleSpawn = { Name = "ToggleSpawn", Type = "Event" },
 	},
@@ -87,8 +83,8 @@ return {
 		AdminAnnouncement = { Name = "AdminAnnouncement", Type = "Event" },
 	},
 
-	PlusPercentSpeed = {
-		RequestPlusPercentSpeed = { Name = "RequestPlusPercentSpeed", Type = "Event" },
+	PlusPercentXp = {
+		RequestPlusPercentXp = { Name = "RequestPlusPercentXp", Type = "Event" },
 	},
 
 	Zombies = {

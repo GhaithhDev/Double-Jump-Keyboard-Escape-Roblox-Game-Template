@@ -2,20 +2,20 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
-local PlusPercentSpeedConfig = require(ReplicatedStorage.Shared.Configs.PlusPercentSpeedConfig)
+local PlusPercentXpConfig = require(ReplicatedStorage.Shared.Configs.PlusPercentXpConfig)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 
 local LocalPlayer = Players.LocalPlayer
 
 local OPTION_NAMES = { "FirstOption", "SecondOption", "ThirdOption" }
 
-local PlusPercentSpeedController = {}
+local PlusPercentXpController = {}
 
-function PlusPercentSpeedController.Start()
+function PlusPercentXpController.Start()
 	local playerGui = LocalPlayer:WaitForChild("PlayerGui")
-	local feature = playerGui:WaitForChild("Main"):WaitForChild("Stats"):WaitForChild("PlusPercentSpeed")
+	local feature = playerGui:WaitForChild("Main"):WaitForChild("Stats"):WaitForChild("PlusPercentXp")
 	local playerData = LocalPlayer:WaitForChild("PlayerData")
-	local speedValue = playerData:WaitForChild("Speed")
+	local xpValue = playerData:WaitForChild("Xp")
 
 	local tierLabels: { [string]: TextLabel } = {}
 
@@ -32,24 +32,24 @@ function PlusPercentSpeedController.Start()
 
 		if button then
 			button.Activated:Connect(function()
-				Net:RemoteEvent("RequestPlusPercentSpeed"):FireServer(optionName)
+				Net:RemoteEvent("RequestPlusPercentXp"):FireServer(optionName)
 			end)
 		end
 	end
 
 	local function refreshPreviews()
-		local currentSpeed = speedValue.Value
+		local currentXp = xpValue.Value
 		for optionName, tierLabel in tierLabels do
-			local percent = PlusPercentSpeedConfig[optionName]
+			local percent = PlusPercentXpConfig[optionName]
 			if percent then
-				local bonus = math.floor(currentSpeed * percent)
-				tierLabel.Text = `+{NumberFormat.Format(bonus)} Speed`
+				local bonus = math.floor(currentXp * percent)
+				tierLabel.Text = `+{NumberFormat.Format(bonus)} XP`
 			end
 		end
 	end
 
-	speedValue:GetPropertyChangedSignal("Value"):Connect(refreshPreviews)
+	xpValue:GetPropertyChangedSignal("Value"):Connect(refreshPreviews)
 	refreshPreviews()
 end
 
-return PlusPercentSpeedController
+return PlusPercentXpController

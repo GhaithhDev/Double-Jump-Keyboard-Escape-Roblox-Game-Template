@@ -10,6 +10,7 @@ local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.Monetization
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local MonetizationService = require(ServerScriptService.Server.Monetization.MonetizationService)
 local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService)
+local SpeedService = require(ServerScriptService.Server.Speed.SpeedService)
 
 local TRAIL_ASSETS = ReplicatedStorage.Shared.Assets.Trails
 local AURA_ASSETS = ReplicatedStorage.Shared.Assets.Auras
@@ -181,12 +182,15 @@ local function onEquipItem(player: Player, category: string, itemId: string)
 
 	if isCurrentlyEquipped then
 		DataManager.Set(player, equippedKey, "")
-		applyEquippedVisuals(player)
 		Net:RemoteEvent("Notify"):FireClient(player, "success", `Unequipped {item.Name}!`)
 	else
 		DataManager.Set(player, equippedKey, itemId)
-		applyEquippedVisuals(player)
 		Net:RemoteEvent("Notify"):FireClient(player, "success", `Equipped {item.Name}!`)
+	end
+
+	applyEquippedVisuals(player)
+	if category == "Trail" then
+		SpeedService.ApplySpeed(player)
 	end
 end
 

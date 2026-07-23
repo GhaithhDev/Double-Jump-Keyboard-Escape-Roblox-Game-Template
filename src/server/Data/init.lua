@@ -6,7 +6,6 @@ local ProfileStore = require(ReplicatedStorage.Shared.Packages.ProfileStore)
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local PROFILE_TEMPLATE = require(ServerScriptService.Server.Data.Template)
 local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService)
-local SpeedService = require(ServerScriptService.Server.Speed.SpeedService)
 
 local Players = game:GetService("Players")
 local Key = RunService:IsStudio() and "Studio_Store_17" or "Test_Store_5"
@@ -32,6 +31,13 @@ local function PlayerAdded(player)
       profile:AddUserId(player.UserId) -- GDPR compliance
       profile:Reconcile() -- Fill in missing variables from PROFILE_TEMPLATE (optional)
 
+      -- One-time migration: the "Speed" stat was renamed to "Xp". Carry over
+      -- any pre-existing value so live players don't lose progress.
+      if profile.Data.Speed and profile.Data.Speed > 0 and (profile.Data.Xp or 0) == 0 then
+         profile.Data.Xp = profile.Data.Speed
+      end
+      profile.Data.Speed = nil
+
       profile.OnSessionEnd:Connect(function()
          DataManager.Profiles[player] = nil
          player:Kick(`Profile session end - Please rejoin`)
@@ -44,7 +50,6 @@ local function PlayerAdded(player)
         DataManager.SetupLeaderstats(player)
 		DataManager.SyncAllToClient(player)
 		PressXpService.RecheckEquippedOption(player)
-		SpeedService.ApplySpeed(player)
 
       else
          -- The player has left before the profile session started

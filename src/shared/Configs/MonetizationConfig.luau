@@ -79,7 +79,7 @@ return {
         	3610007469, --10x
     	},
 
-		PlusPercentSpeed = {
+		PlusPercentXp = {
 			FirstOption = 3610053456,
 			SecondOption = 3610053532,
 			ThirdOption = 3610053582

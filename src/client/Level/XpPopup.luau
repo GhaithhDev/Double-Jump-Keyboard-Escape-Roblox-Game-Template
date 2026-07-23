@@ -68,13 +68,13 @@ function XpPopup.Start()
 	popupTemplate = mainGui:WaitForChild("+XpTemplate")
 
 	local playerData = LocalPlayer:WaitForChild("PlayerData")
-	local speedValue = playerData:WaitForChild("Speed")
+	local xpValue = playerData:WaitForChild("Xp")
 
-	local lastSpeed = speedValue.Value
-	speedValue:GetPropertyChangedSignal("Value"):Connect(function()
-		local newSpeed = speedValue.Value
-		local delta = newSpeed - lastSpeed
-		lastSpeed = newSpeed
+	local lastXp = xpValue.Value
+	xpValue:GetPropertyChangedSignal("Value"):Connect(function()
+		local newXp = xpValue.Value
+		local delta = newXp - lastXp
+		lastXp = newXp
 		if delta <= 0 then return end
 
 		local now = os.clock()

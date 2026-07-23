@@ -1,10 +1,10 @@
 --[[
-	PlusPercentSpeedService
+	PlusPercentXpService
 
-	Sells a one-time flat "Speed" bonus equal to a configured percentage
-	(PlusPercentSpeedConfig) of whatever the player's Speed stat happens to be
+	Sells a one-time flat "Xp" bonus equal to a configured percentage
+	(PlusPercentXpConfig) of whatever the player's Xp stat happens to be
 	at the moment of purchase - repeatable, not permanent ownership, so this
-	registers 3 consumables (MonetizationConfig.DevProducts.PlusPercentSpeed)
+	registers 3 consumables (MonetizationConfig.DevProducts.PlusPercentXp)
 	rather than using the GamePasses/OwnsPass pattern.
 ]]
 
@@ -13,29 +13,29 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
-local PlusPercentSpeedConfig = require(ReplicatedStorage.Shared.Configs.PlusPercentSpeedConfig)
+local PlusPercentXpConfig = require(ReplicatedStorage.Shared.Configs.PlusPercentXpConfig)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local MonetizationService = require(ServerScriptService.Server.Monetization.MonetizationService)
 local LevelService = require(ServerScriptService.Server.Level.LevelService)
 
-local PlusPercentSpeedService = {}
+local PlusPercentXpService = {}
 
 local function onOptionPurchased(player: Player, optionName: string)
-	local percent = PlusPercentSpeedConfig[optionName]
+	local percent = PlusPercentXpConfig[optionName]
 	if not percent then
-		warn(`PlusPercentSpeedService: no PlusPercentSpeedConfig entry for "{optionName}"`)
+		warn(`PlusPercentXpService: no PlusPercentXpConfig entry for "{optionName}"`)
 		return
 	end
 
-	local currentSpeed = DataManager.Get(player, "Speed") or 0
-	local bonus = math.floor(currentSpeed * percent)
+	local currentXp = DataManager.Get(player, "Xp") or 0
+	local bonus = math.floor(currentXp * percent)
 	LevelService.GrantXp(player, bonus)
-	Net:RemoteEvent("Notify"):FireClient(player, "success", `+{NumberFormat.Format(bonus)} Speed!`)
+	Net:RemoteEvent("Notify"):FireClient(player, "success", `+{NumberFormat.Format(bonus)} XP!`)
 end
 
-local function onRequestPlusPercentSpeed(player: Player, optionName: string)
-	local productId = MonetizationConfig.DevProducts.PlusPercentSpeed and MonetizationConfig.DevProducts.PlusPercentSpeed[optionName]
+local function onRequestPlusPercentXp(player: Player, optionName: string)
+	local productId = MonetizationConfig.DevProducts.PlusPercentXp and MonetizationConfig.DevProducts.PlusPercentXp[optionName]
 	if not productId or productId == 0 then
 		Net:RemoteEvent("Notify"):FireClient(player, "error", "That isn't purchasable yet.")
 		return
@@ -44,8 +44,8 @@ local function onRequestPlusPercentSpeed(player: Player, optionName: string)
 	MonetizationService.PromptPurchaseById(player, productId)
 end
 
-function PlusPercentSpeedService.Start()
-	local products = MonetizationConfig.DevProducts.PlusPercentSpeed
+function PlusPercentXpService.Start()
+	local products = MonetizationConfig.DevProducts.PlusPercentXp
 	if products then
 		for optionName, productId in products do
 			if productId ~= 0 then
@@ -56,7 +56,7 @@ function PlusPercentSpeedService.Start()
 		end
 	end
 
-	Net:Connect("RequestPlusPercentSpeed", onRequestPlusPercentSpeed)
+	Net:Connect("RequestPlusPercentXp", onRequestPlusPercentXp)
 end
 
-return PlusPercentSpeedService
+return PlusPercentXpService
