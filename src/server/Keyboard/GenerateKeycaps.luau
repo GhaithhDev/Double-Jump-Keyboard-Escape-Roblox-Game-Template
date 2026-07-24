@@ -7,6 +7,7 @@ local SIZE_MULTI_ATTRIBUTE = "KeycapSizeMulti"
 local KEY_CAP_SET_ATTRIBUTE = "KeycapSet"
 local KeycapsConfigs = require(ReplicatedStorage.Shared.Configs.KeycapConfigs)
 local TAGS = require(ReplicatedStorage.Shared.Configs.Tags)
+local decalTemplates = ReplicatedStorage.Shared.Assets.Decals.Keycaps
 
 --//Pacakges
 local Vector3Utils = require(ReplicatedStorage.Shared.Packages.Vector3Utils)
@@ -57,8 +58,12 @@ function GenerateKeycaps.GenerateKeycapsFromSurface(surface: BasePart, onKeycapG
             CollectionService:AddTag(keycap, TAGS.KEYCAP)
             keycap:ScaleTo(sizeMulti)
             keycap:SetAttribute(SIZE_MULTI_ATTRIBUTE, sizeMulti)
-            local letter = getRandomLetter()
-            keycap.PrimaryPart.SurfaceGui.TextLabel.Text = letter
+            local newDecal =  decalTemplates:FindFirstChild(getRandomLetter()):Clone()
+            newDecal.Parent = keycap.PrimaryPart
+            --surfaceGuiTemplate:Clone().Parent = keycap.PrimaryPart
+            --[[local letter = getRandomLetter()
+            keycap.PrimaryPart.SurfaceGui.TextLabel.Text = letter]]
+
             keycap.Parent = workspace.Functional.Spawns.Keycaps
             local localPosition = gridTopLeft
             localPosition += surface.CFrame.RightVector * (j * (stepX) - (stepX)/2)

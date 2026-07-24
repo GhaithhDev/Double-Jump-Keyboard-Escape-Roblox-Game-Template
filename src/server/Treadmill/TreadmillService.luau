@@ -21,16 +21,6 @@ local PLAYER_TREADMILL_ASSETS = ReplicatedStorage.Shared.Assets.PlayerTreadmills
 -- Admin-spawned temporary event treadmills (e.g. RadioactiveTreadmill,
 -- UFOTreadmill) - just a Multiplier attribute baked in, no GamePass gating.
 local EVENT_TREADMILL_ASSETS = ReplicatedStorage.Shared.Assets.EventTreadmills
-
--- Areas.Safe is a Folder of Parts (multiple safe zones can exist at once) -
--- collected once at load time since the zones are static level geometry.
-local SafeZoneParts: { BasePart } = {}
-for _, part in workspace.Functional.Areas.Safe:GetChildren() do
-	if part:IsA("BasePart") then
-		table.insert(SafeZoneParts, part)
-	end
-end
-
 local ATTR_REQUIRES_GAMEPASS = "RequiresGamePass"
 local ATTR_GAMEPASS_NAME = "GamePassName"
 local GATE_NOTIFY_DEBOUNCE = 3 -- seconds between repeat notify+prompt for the same locked-out player
@@ -46,20 +36,6 @@ local runAnimTracks: { [Player]: AnimationTrack } = {}
 local trackedCharacter: { [Player]: Model } = {}
 local standingMultiplier: { [Player]: number } = {}
 local gateDebounce: { [Player]: boolean } = {}
-
-local function isInsideSafeZone(position: Vector3): boolean
-	for _, safeZonePart in SafeZoneParts do
-		local halfSize = safeZonePart.Size / 2
-		local localPosition = safeZonePart.CFrame:PointToObjectSpace(position)
-		if math.abs(localPosition.X) <= halfSize.X
-			and math.abs(localPosition.Y) <= halfSize.Y
-			and math.abs(localPosition.Z) <= halfSize.Z
-		then
-			return true
-		end
-	end
-	return false
-end
 
 local function aabbOverlap(centerA: Vector3, halfA: Vector3, centerB: Vector3, halfB: Vector3, margin: number): boolean
 	local delta = centerA - centerB
@@ -128,9 +104,9 @@ local function getGroundY(character: Model): number
 	local result = workspace:Raycast(origin, Vector3.new(0, -50, 0), raycastParams)
 
 	if result then
+		print(result.Instance)
 		return result.Position.Y
 	end
-
 	local hipHeight = humanoid and humanoid.HipHeight or 2
 	return origin.Y - hipHeight - rootPart.Size.Y / 2
 end
@@ -201,12 +177,13 @@ local function spawnPlayerTreadmill(player: Player)
 		warn(`TreadmillService: {player.Name} tried to spawn a treadmill with no character`)
 		return
 	end
+	local humanoid = character:FindFirstChildWhichIsA("Humanoid")
 
-	local spawnCFrame = character:GetPivot()
-	if not isInsideSafeZone(spawnCFrame.Position) then
-		Net:RemoteEvent("Notify"):FireClient(player, "error", "You can only spawn a treadmill in the Safe zone!")
+	if not humanoid or humanoid.FloorMaterial == Enum.Material.Air then
+		Net:RemoteEvent("Notify"):FireClient(player, "error", "Can't spawn treadmill in air")
 		return
 	end
+	local spawnCFrame = character:GetPivot()
 
 	local template = pickTreadmillTemplateForPlayer(player)
 	if not template then

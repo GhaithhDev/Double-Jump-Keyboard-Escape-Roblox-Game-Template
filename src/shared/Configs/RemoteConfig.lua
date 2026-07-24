@@ -92,7 +92,10 @@ return {
 		BossReleased = { Name = "BossReleased", Type = "Event" }, -- fired once, no payload needed
 	},
 
-	LowGravity = {
-		SetGravity = { Name = "SetGravity", Type = "Event" }, -- (gravity: number)
+	VFX = {
+		RequestPlayJumpVfx = { Name = "RequestPlayJumpVfx", Type = "Event" },
+		PlayJumpVfx = { Name = "PlayJumpVfx", Type = "Event" }, -- (character: Model)
+		RequestPlayLandVfx = { Name = "RequestPlayLandVfx", Type = "Event" },
+		PlayLandVfx = { Name = "PlayLandVfx", Type = "Event" }, -- (character: Model)
 	},
 }

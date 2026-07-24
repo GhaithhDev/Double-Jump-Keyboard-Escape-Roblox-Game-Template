@@ -21,4 +21,26 @@ Keycaps.KeycapRenderDistance = 150
 Keycaps.KeycapUnloadDistance = 280
 Keycaps.RenderRate = .2
 
-return Keycaps 
+-- Landing-on-a-keycap "slam": deeper/snappier than a normal walk-over press.
+Keycaps.LandSlamDepthMultiplier = 2.2
+Keycaps.LandSlamDownTime = 0.08
+Keycaps.LandSlamUpTime = 0.35
+
+-- Ripple: nearby keycaps outward from the landed one, each a lighter slam,
+-- staggered by distance so it reads as an outward wave.
+Keycaps.RippleRadius = 6
+Keycaps.RippleMaxDelay = 0.25
+Keycaps.RippleDepthMultiplier = 0.6
+Keycaps.RippleDownTime = 0.08
+Keycaps.RippleUpTime = 0.3
+
+-- Color infection: the keycaps directly landed on flash first (ring 0), then
+-- each successive discrete ring of surrounding keycaps flashes in turn, like
+-- an infection spreading outward from the landing spot.
+Keycaps.InfectionColor = Color3.fromRGB(80, 220, 255)
+Keycaps.InfectionMaxRings = 2
+Keycaps.InfectionRingDelay = 0.12
+Keycaps.InfectionFlashTime = 0.12
+Keycaps.InfectionHoldTime = 0.15
+
+return Keycaps

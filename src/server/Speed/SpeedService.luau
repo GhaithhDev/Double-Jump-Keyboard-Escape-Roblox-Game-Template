@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local SpeedConfig = require(ReplicatedStorage.Shared.Configs.SpeedConfig)
-local TrailsConfig = require(ReplicatedStorage.Shared.Configs.TrailsConfig)
 
 local SpeedService = {}
 
@@ -13,9 +12,8 @@ function SpeedService.ApplySpeed(player: Player)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then return end
 
-	local equippedTrail = DataManager.Get(player, "EquippedTrail") or ""
-	local multiplier = TrailsConfig.GetMultiplierForEquipped(equippedTrail)
-	humanoid.WalkSpeed = SpeedConfig.BaseWalkSpeed * multiplier
+	local level = DataManager.Get(player, "Level") or 1
+	humanoid.WalkSpeed = SpeedConfig.GetSpeedForLevel(level)
 end
 
 local function onCharacterAdded(player, character)

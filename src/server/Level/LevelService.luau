@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local LevelConfig = require(ReplicatedStorage.Shared.Configs.LevelConfig)
 local XpPerPress = require(ReplicatedStorage.Shared.Packages.XpPerPress)
+local SpeedService = require(ServerScriptService.Server.Speed.SpeedService)
 
 local LevelService = {}
 
@@ -18,6 +19,7 @@ function LevelService.CheckLevelUp(player: Player)
 
 	if newLevel ~= currentLevel then
 		DataManager.Set(player, "Level", newLevel)
+		SpeedService.ApplySpeed(player)
 	end
 end
 
@@ -34,6 +36,7 @@ end
 function LevelService.ResetProgress(player: Player)
 	DataManager.Set(player, "Level", 1)
 	DataManager.Set(player, "Xp", 0)
+	SpeedService.ApplySpeed(player)
 end
 
 return LevelService

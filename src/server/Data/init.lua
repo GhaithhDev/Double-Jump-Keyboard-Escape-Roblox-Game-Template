@@ -8,7 +8,7 @@ local PROFILE_TEMPLATE = require(ServerScriptService.Server.Data.Template)
 local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService)
 
 local Players = game:GetService("Players")
-local Key = RunService:IsStudio() and "Studio_Store_17" or "Test_Store_5"
+local Key = RunService:IsStudio() and "Studio_Store_19" or "Test_Store_5"
 
 local PlayerStore = ProfileStore.New(Key, PROFILE_TEMPLATE)
 

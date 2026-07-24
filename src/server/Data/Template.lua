@@ -3,6 +3,7 @@ local Template = {
 	Xp = 0,
 	Rebirths = 0,
 	Level = 1,
+	TimePlayed = 0,
 	EquippedPressOption = 1,
 	OwnedPasses = {},
 	GroupRewards = {},

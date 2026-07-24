@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Data = require(ServerScriptService.Server.Data)
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local TrailsConfig = require(ReplicatedStorage.Shared.Configs.TrailsConfig)
@@ -10,7 +11,6 @@ local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.Monetization
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local MonetizationService = require(ServerScriptService.Server.Monetization.MonetizationService)
 local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService)
-local SpeedService = require(ServerScriptService.Server.Speed.SpeedService)
 
 local TRAIL_ASSETS = ReplicatedStorage.Shared.Assets.Trails
 local AURA_ASSETS = ReplicatedStorage.Shared.Assets.Auras
@@ -126,6 +126,8 @@ local function applyEquippedVisuals(player: Player)
 	local existingAura = humanoidRootPart:FindFirstChild(AURA_PART_NAME)
 	if existingAura then existingAura:Destroy() end
 
+	DataManager.YieldUntilProfileLoaded(player)
+
 	local equippedTrail = DataManager.Get(player, "EquippedTrail") or ""
 	if equippedTrail ~= "" then
 		local template = TRAIL_ASSETS:FindFirstChild(equippedTrail)
@@ -189,10 +191,9 @@ local function onEquipItem(player: Player, category: string, itemId: string)
 	end
 
 	applyEquippedVisuals(player)
-	if category == "Trail" then
-		SpeedService.ApplySpeed(player)
-	end
 end
+
+
 
 local function onCharacterAdded(player: Player, character: Model)
 	character:WaitForChild("HumanoidRootPart", 5)

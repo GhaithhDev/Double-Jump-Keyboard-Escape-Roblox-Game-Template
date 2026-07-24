@@ -29,6 +29,12 @@ function Manager.Add(Player, Key, Amount)
 	return true
 end
 
+function Manager.YieldUntilProfileLoaded(player: Player)
+	while player and not Manager.GetData(player) do
+		task.wait()
+	end
+end
+
 function Manager.HasInList(Player, Key, Item)
 	local Profile = Manager.Profiles[Player]
 	if not Profile then return false end
