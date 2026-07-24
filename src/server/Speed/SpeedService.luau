@@ -12,6 +12,7 @@ function SpeedService.ApplySpeed(player: Player)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then return end
 
+	DataManager.YieldUntilProfileLoaded(player)
 	local level = DataManager.Get(player, "Level") or 1
 	humanoid.WalkSpeed = SpeedConfig.GetSpeedForLevel(level)
 end

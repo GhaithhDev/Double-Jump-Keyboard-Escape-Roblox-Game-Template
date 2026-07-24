@@ -1,7 +1,7 @@
 local JumpConfig = {}
 
 JumpConfig.BaseJumps = 1
-JumpConfig.JUMP_COOLDOWN = .1
+JumpConfig.JUMP_COOLDOWN = .2
 
 -- The full landing VFX package (ring/dust/thump/keycap effects/camera shake)
 -- only fires once the player has chained at least this many extra jumps -

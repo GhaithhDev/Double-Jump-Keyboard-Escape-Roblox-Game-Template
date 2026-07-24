@@ -23,8 +23,9 @@ local jumpsLeftIndicator: TextLabel? = nil
 local defaultIndicatorColor: Color3 = Color3.new(1, 1, 1)
 local extraJumpsRemaining = 0
 local totalExtraJumps = 0
+local firstJump = true
 
-local JUMP_VFX_LIFETIME = .3
+local JUMP_VFX_LIFETIME = 0.3
 local ZERO_JUMPS_COLOR = Color3.fromRGB(255, 60, 60)
 local SHAKE_ROTATION = 10
 local SHAKE_STEP_TIME = 0.045
@@ -36,7 +37,9 @@ local function GetExtraJumpsForLevel(level: number): number
 end
 
 local function UpdateJumpsLeftIndicator()
-	if not jumpsLeftIndicator then return end
+	if not jumpsLeftIndicator then
+		return
+	end
 	jumpsLeftIndicator.Text = `Jumps {extraJumpsRemaining}/{totalExtraJumps}`
 	jumpsLeftIndicator.TextColor3 = extraJumpsRemaining <= 0 and ZERO_JUMPS_COLOR or defaultIndicatorColor
 end
@@ -44,7 +47,9 @@ end
 -- Quick left-right-center punch so every extra jump used reads as an impact,
 -- not just a silently ticking-down number.
 local function ShakeJumpsIndicator()
-	if not jumpsLeftIndicator then return end
+	if not jumpsLeftIndicator then
+		return
+	end
 
 	local baseRotation = 0
 	local rightTween = TweenService:Create(
@@ -74,6 +79,7 @@ local function ResetExtraJumps()
 	totalExtraJumps = GetExtraJumpsForLevel(levelValue and levelValue.Value or 1)
 	extraJumpsRemaining = totalExtraJumps
 	UpdateJumpsLeftIndicator()
+	firstJump = true
 end
 
 local function PlayJumpAnimation()
@@ -110,7 +116,9 @@ end
 -- JumpRequest fires for every jump-input method (keyboard, gamepad, mobile
 -- button) regardless of ground/air state, so one hook covers every platform.
 local function OnJumpRequest()
-	if not humanoid then return end
+	if not humanoid then
+		return
+	end
 
 	local state = humanoid:GetState()
 	if state ~= Enum.HumanoidStateType.Freefall and state ~= Enum.HumanoidStateType.Jumping then
@@ -120,15 +128,24 @@ local function OnJumpRequest()
 	if tick() - lastJumpRequestAt < JumpConfig.JUMP_COOLDOWN then
 		return
 	end
-	if extraJumpsRemaining <= 0 then return end
+	if extraJumpsRemaining <= 0 then
+		return
+	end
 
-	extraJumpsRemaining -= 1
+	if not firstJump then
+		extraJumpsRemaining -= 1
+	end
+	if not firstJump then
+		SoundUtils.PlayLocalSound(SoundService.SFX.JumpSound)
+		PlayJumpAnimation()
+		RequestPlayJumpVfx()
+		UpdateJumpsLeftIndicator()
+		ShakeJumpsIndicator()
+	end
+	firstJump = false
+
 	lastJumpRequestAt = tick()
-	SoundUtils.PlayLocalSound(SoundService.SFX.JumpSound)
-	PlayJumpAnimation()
-	RequestPlayJumpVfx()
-	UpdateJumpsLeftIndicator()
-	ShakeJumpsIndicator()
+	
 
 	-- The standard "extra jump" trick: forcing the Jumping state again while
 	-- airborne re-applies the humanoid's jump impulse.
@@ -138,7 +155,9 @@ end
 local function HookCharacter(newCharacter: Model)
 	character = newCharacter
 	humanoid = newCharacter:WaitForChild("Humanoid", 5)
-	if not humanoid then return end
+	if not humanoid then
+		return
+	end
 
 	ResetExtraJumps()
 	humanoid.StateChanged:Connect(OnStateChanged)
@@ -146,7 +165,8 @@ end
 
 function JumpController.Start()
 	local playerGui = LocalPlayer:WaitForChild("PlayerGui")
-	local indicatorLabel = playerGui:WaitForChild("Main"):WaitForChild("Stats"):WaitForChild("JumpsLeftIndicator") :: TextLabel
+	local indicatorLabel =
+		playerGui:WaitForChild("Main"):WaitForChild("Stats"):WaitForChild("JumpsLeftIndicator") :: TextLabel
 	defaultIndicatorColor = indicatorLabel.TextColor3
 
 	-- JumpsLeftIndicator is normally a direct child of a UIListLayout-managed
@@ -174,8 +194,11 @@ function JumpController.Start()
 	levelValue:GetPropertyChangedSignal("Value"):Connect(function()
 		-- Only matters while grounded; if it changes mid-air the new count
 		-- is picked up next time the player lands.
-		if humanoid and humanoid:GetState() ~= Enum.HumanoidStateType.Freefall
-			and humanoid:GetState() ~= Enum.HumanoidStateType.Jumping then
+		if
+			humanoid
+			and humanoid:GetState() ~= Enum.HumanoidStateType.Freefall
+			and humanoid:GetState() ~= Enum.HumanoidStateType.Jumping
+		then
 			ResetExtraJumps()
 		end
 	end)
