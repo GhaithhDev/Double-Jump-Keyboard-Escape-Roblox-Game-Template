@@ -13,11 +13,13 @@ local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService
 local WinsMultiplierService = require(ServerScriptService.Server.WinsMultiplier.WinsMultiplierService)
 local AdminService = require(ServerScriptService.Server.Admin.AdminService)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
+local MonetizationUtils = require(ReplicatedStorage.Shared.Packages.MonetizationUtils)
 local MonetizationService = require(ServerScriptService.Server.Monetization.MonetizationService)
 
 local DEBOUNCE_TIME = 1
 
 local WIN_PART_BILLBOARD_TEMPLATE = ReplicatedStorage.Shared.Assets.Billbaords.WinPart
+local ROBUX_WIN_BILLBOARD_TEMPLATE = ReplicatedStorage.Shared.Assets.Billbaords.RobuxWins
 
 local WinsService = {}
 
@@ -38,8 +40,19 @@ local function InitWinPart(part)
 
 	local billboardGui = part:FindFirstChild("BillboardGui")
 	if not billboardGui then
-		billboardGui = WIN_PART_BILLBOARD_TEMPLATE:Clone()
+		billboardGui = part:GetAttribute("RequireRobux") and ROBUX_WIN_BILLBOARD_TEMPLATE:Clone()
+			or WIN_PART_BILLBOARD_TEMPLATE:Clone()
 		billboardGui.Name = "BillboardGui"
+
+		if part:GetAttribute("RequireRobux") then
+			local price = MonetizationUtils.GetProductPriceInRobux(MonetizationConfig.DevProducts.x2Win)
+			if price then
+				billboardGui.RobuxPrice.Text = NumberFormat.Format(price)
+			else
+				warn("MonetizationConfig.DevProducts.x2Wins isn't setup yet")
+			end
+		end
+
 		billboardGui.Parent = part
 	end
 
@@ -81,9 +94,13 @@ end
 local function OnWinHitboxTouched(part, hit)
 	local character = hit.Parent
 	local player = character and Players:GetPlayerFromCharacter(character)
-	if not player then return end
+	if not player then
+		return
+	end
 
-	if debounce[player] then return end
+	if debounce[player] then
+		return
+	end
 	debounce[player] = true
 	task.delay(DEBOUNCE_TIME, function()
 		debounce[player] = nil
@@ -94,7 +111,9 @@ local function OnWinHitboxTouched(part, hit)
 	if part:GetAttribute("RequireRobux") then
 		local x2WinProductId = MonetizationConfig.DevProducts.x2Win
 		if not x2WinProductId or x2WinProductId == 0 then
-			warn("WinsService: DevProducts.x2Win has a placeholder ProductId (0) - replace it in MonetizationConfig before shipping")
+			warn(
+				"WinsService: DevProducts.x2Win has a placeholder ProductId (0) - replace it in MonetizationConfig before shipping"
+			)
 			Net:RemoteEvent("Notify"):FireClient(player, "error", "This isn't available yet!")
 			return
 		end
@@ -143,8 +162,12 @@ function WinsService.Start()
 	-- outcomes; for a real purchase it always fires after ProcessReceipt has
 	-- already cleared the pending entry, so only the cancelled case matters here.
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, wasPurchased)
-		if wasPurchased then return end
-		if productId ~= x2WinProductId then return end
+		if wasPurchased then
+			return
+		end
+		if productId ~= x2WinProductId then
+			return
+		end
 
 		local player = Players:GetPlayerByUserId(userId)
 		if player then

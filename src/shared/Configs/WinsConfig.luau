@@ -22,6 +22,11 @@ WinsConfig.WinsByStage = {
 	[18] = 1000000,
 	[19] = 2000000,
 	[20] = 4000000,
+	[21] = 8000000,
+	[22] = 16000000,
+	[23] = 32000000,
+	[24] = 64000000,
+	[25] = 128000000,
 }
 
 function WinsConfig.GetWinsForStage(stage: number): number?
