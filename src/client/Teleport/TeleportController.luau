@@ -5,6 +5,8 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
 local TeleportConfig = require(ReplicatedStorage.Shared.Configs.TeleportConfig)
+local WinsConfig = require(ReplicatedStorage.Shared.Configs.WinsConfig)
+local StageConfig = require(ReplicatedStorage.Shared.Configs.StageConfig)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 
 local LocalPlayer = Players.LocalPlayer
@@ -32,7 +34,7 @@ local function wireStage(frame: Frame, item: TeleportConfig.StageEntry)
 
 	local stageNumberLabel = frame:FindFirstChild("StageNumber")
 	if stageNumberLabel and stageNumberLabel:IsA("TextLabel") then
-		stageNumberLabel.Text = `Stage {stageNumber}`
+		stageNumberLabel.Text = `Stage: {StageConfig.GetName(stageNumber) or stageNumber}`
 	end
 
 	frame.BackgroundColor3 = item.UIcolor
@@ -42,7 +44,7 @@ local function wireStage(frame: Frame, item: TeleportConfig.StageEntry)
 	if winsButton then
 		local winsLabel = winsButton:FindFirstChildOfClass("TextLabel")
 		if winsLabel then
-			winsLabel.Text = NumberFormat.Format(item.WinsCost)
+			winsLabel.Text = NumberFormat.Format(WinsConfig.GetWinsForStage(stageNumber) or 0)
 		end
 
 		winsButton.Activated:Connect(function()

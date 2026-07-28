@@ -3,6 +3,10 @@ return {
 		WinAwarded = { Name = "WinAwarded", Type = "Event" },
 	},
 
+	Speed = {
+		SetCustomSpeed = { Name = "SetCustomSpeed", Type = "Event" },
+	},
+	
 	Treadmill = {
 		ToggleSpawn = { Name = "ToggleSpawn", Type = "Event" },
 	},
@@ -90,6 +94,18 @@ return {
 	Zombies = {
 		BossCountdown = { Name = "BossCountdown", Type = "Event" }, -- (bossName: string, secondsLeft: number)
 		BossReleased = { Name = "BossReleased", Type = "Event" }, -- fired once, no payload needed
+	},
+
+	Rings = {
+		-- Function (not Event) so the client can ask the server for a specific
+		-- ring's per-player ready/xp state and await the answer, since state is
+		-- exclusive per player and rings only tell the server which one they mean.
+		GetRingState = { Name = "GetRingState", Type = "Function" },
+		RingClaimed = { Name = "RingClaimed", Type = "Event" }, -- (ring: BasePart, amount: number)
+	},
+
+	UFOEvent = {
+		AbductionStarted = { Name = "AbductionStarted", Type = "Event" }, -- fired to the abducted player only - (targetPosition: Vector3), that UFO's PlayerSuckedPosition; durations are shared via UFOEventConfig
 	},
 
 	VFX = {

@@ -19,7 +19,7 @@ function LevelService.CheckLevelUp(player: Player)
 
 	if newLevel ~= currentLevel then
 		DataManager.Set(player, "Level", newLevel)
-		SpeedService.ApplySpeed(player)
+		SpeedService.ResetCustomSpeed(player)
 	end
 end
 
@@ -36,7 +36,7 @@ end
 function LevelService.ResetProgress(player: Player)
 	DataManager.Set(player, "Level", 1)
 	DataManager.Set(player, "Xp", 0)
-	SpeedService.ApplySpeed(player)
+	SpeedService.ResetCustomSpeed(player)
 end
 
 return LevelService

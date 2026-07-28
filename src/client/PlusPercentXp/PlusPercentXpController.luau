@@ -43,7 +43,7 @@ function PlusPercentXpController.Start()
 			local percent = PlusPercentXpConfig[optionName]
 			if percent then
 				local bonus = math.floor(currentXp * percent)
-				tierLabel.Text = `+{NumberFormat.Format(bonus)} XP`
+				tierLabel.Text = `+{NumberFormat.Format(bonus)} Speed`
 			end
 		end
 	end

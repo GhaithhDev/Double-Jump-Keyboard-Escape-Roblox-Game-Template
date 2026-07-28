@@ -4,6 +4,11 @@ SpeedConfig.BaseSpeed = 16
 SpeedConfig.MaxSpeed = 300
 SpeedConfig.MaxLevel = 150
 
+-- Lower bound for a player-chosen custom speed - deliberately separate from
+-- BaseSpeed (which is level 1's default WalkSpeed, not a custom-speed limit)
+-- so players can slow themselves down well below their level's floor.
+SpeedConfig.MinCustomSpeed = 1
+
 -- Linear ramp from BaseSpeed (level 1) to MaxSpeed (level 150).
 -- Precomputed so individual levels can be hand-tuned here without touching code.
 SpeedConfig.SpeedByLevel = {

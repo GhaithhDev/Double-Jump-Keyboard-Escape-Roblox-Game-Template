@@ -44,4 +44,10 @@ return {
 		ValueName = "AdminWinsRemainingSeconds",
 		MultiplierValueName = "AdminWinsMultiplier",
 	},
+	{
+		Id = "UFOEvent",
+		DisplayName = "UFO Event",
+		Scope = "Server",
+		ValueName = "UFOEventRemainingSeconds",
+	},
 } :: { BoostEntry }

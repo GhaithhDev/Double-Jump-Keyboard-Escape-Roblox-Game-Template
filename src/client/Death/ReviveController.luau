@@ -49,7 +49,7 @@ function ReviveController.Show(stageNumber: number)
 	local stageLabel = clone:WaitForChild("StageLabel")
 	local reviveButton = clone:WaitForChild("ReviveButton")
 
-	stageLabel.Text = `Revive to Stage {stageNumber}?`
+	stageLabel.Text = `Revive to the Stage you died on?`
 
 	local reviveProductId = MonetizationConfig.DevProducts.ReviveToPreviousStage
 	if reviveProductId and reviveProductId ~= 0 then

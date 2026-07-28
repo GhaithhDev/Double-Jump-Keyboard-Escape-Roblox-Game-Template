@@ -37,7 +37,7 @@ local function UpdateUI(xpValue, levelValue)
 
 	levelLabel.Text = "Level " .. currentLevel
 	xpToNextLevelLabel.Text = NumberFormat.Format(xpIntoLevel) .. " / " .. NumberFormat.Format(xpNeededForLevel)
-	totalXpLabel.Text = NumberFormat.Format(totalXp) .. " XP"
+	totalXpLabel.Text = NumberFormat.Format(totalXp) .. " Speed"
 
 	local fraction = xpNeededForLevel > 0 and math.clamp(xpIntoLevel / xpNeededForLevel, 0, 1) or 1
 

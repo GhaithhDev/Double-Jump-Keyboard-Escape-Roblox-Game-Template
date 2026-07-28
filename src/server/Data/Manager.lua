@@ -73,6 +73,11 @@ function Manager.SetOwned(Player, Category, Item, Owned)
 	return true
 end
 
+-- Leaderstats are shown to players using Roblox's built-in player list, whose
+-- labels don't always match the underlying data key - Xp is displayed as
+-- "Speed" there while staying "Xp" everywhere else (PlayerData, DataManager).
+local LEADERSTAT_DISPLAY_NAMES = { Xp = "Speed" }
+
 function Manager.SetupLeaderstats(Player)
 	if Player:FindFirstChild("leaderstats") then return end
 	local Leaderstats = Instance.new("Folder")
@@ -85,7 +90,7 @@ function Manager.SetupLeaderstats(Player)
 	Wins.Parent = Leaderstats
 
 	local Xp = Instance.new("NumberValue")
-	Xp.Name = "Xp"
+	Xp.Name = LEADERSTAT_DISPLAY_NAMES.Xp
 	Xp.Value = 0
 	Xp.Parent = Leaderstats
 
@@ -122,8 +127,9 @@ function Manager.SyncToClient(Player, Key, Value)
 		ValueObj.Parent = PlayerData
 	end
 	ValueObj.Value = Value
-	if leaderstats and leaderstats:FindFirstChild(Key) then
-		leaderstats:FindFirstChild(Key).Value = Value
+	local leaderstatName = LEADERSTAT_DISPLAY_NAMES[Key] or Key
+	if leaderstats and leaderstats:FindFirstChild(leaderstatName) then
+		leaderstats:FindFirstChild(leaderstatName).Value = Value
 	end
 end
 

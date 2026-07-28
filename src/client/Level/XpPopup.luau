@@ -2,7 +2,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local XpPerPress = require(ReplicatedStorage.Shared.Packages.XpPerPress)
 local XpPopupConfig = require(ReplicatedStorage.Shared.Configs.XpPopupConfig)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 
@@ -11,8 +10,9 @@ local LocalPlayer = Players.LocalPlayer
 local XpPopup = {}
 
 local lastPopupTime = 0
+local lastXp = 0
 
-local OFFSET_MAGNITUDES = { 0.001, 0.1 }
+local OFFSET_MAGNITUDES = { 0.001, 0.23 }
 local BOUNCE_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local DRIFT_INFO = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -30,11 +30,22 @@ local function FadeOutDescendants(instance, tweenInfo)
 	end
 end
 
-local function SpawnPopup()
+local function SpawnPopup(amount: number, sizeMultiplier: number?, durationMultiplier: number?)
 	local clone = popupTemplate:Clone()
 	local plusAmountLabel = clone:FindFirstChild("PlusAmount")
 	if plusAmountLabel then
-		plusAmountLabel.Text = "+" .. NumberFormat.Format(XpPerPress.GetAmountForLocalPlayer())
+		plusAmountLabel.Text = "+" .. NumberFormat.Format(amount)
+	end
+
+	if sizeMultiplier and sizeMultiplier ~= 1 then
+		local scale = Instance.new("UIScale")
+		scale.Scale = sizeMultiplier
+		scale.Parent = clone
+	end
+
+	local driftInfo = DRIFT_INFO
+	if durationMultiplier and durationMultiplier ~= 1 then
+		driftInfo = TweenInfo.new(DRIFT_INFO.Time * durationMultiplier, DRIFT_INFO.EasingStyle, DRIFT_INFO.EasingDirection)
 	end
 
 	local basePosition = popupTemplate.Position
@@ -53,13 +64,31 @@ local function SpawnPopup()
 	local bounceTween = TweenService:Create(clone, BOUNCE_INFO, { Position = peakPosition })
 	bounceTween:Play()
 	bounceTween.Completed:Once(function()
-		local driftTween = TweenService:Create(clone, DRIFT_INFO, { Position = driftPosition })
+		local driftTween = TweenService:Create(clone, driftInfo, { Position = driftPosition })
 		driftTween:Play()
-		FadeOutDescendants(clone, DRIFT_INFO)
+		FadeOutDescendants(clone, driftInfo)
 		driftTween.Completed:Once(function()
 			clone:Destroy()
 		end)
 	end)
+end
+
+-- Lets a caller that already knows it's showing a popup for a specific,
+-- just-granted amount (e.gw. a ring claim) force it through regardless of the
+-- cooldown. Also pre-advances lastXp by that amount so the automatic Xp
+-- watcher below computes a 0 delta for the same replicated change and
+-- doesn't spawn a second, duplicate popup for it.
+function XpPopup.Spawn(amount: number, skipCooldown: boolean?, sizeMultiplier: number?, durationMultiplier: number?)
+	if amount <= 0 then return end
+
+	if not skipCooldown then
+		local now = os.clock()
+		if now - lastPopupTime < XpPopupConfig.PopupCooldown then return end
+	end
+
+	lastXp += amount
+	lastPopupTime = os.clock()
+	SpawnPopup(amount, sizeMultiplier, durationMultiplier)
 end
 
 function XpPopup.Start()
@@ -70,7 +99,7 @@ function XpPopup.Start()
 	local playerData = LocalPlayer:WaitForChild("PlayerData")
 	local xpValue = playerData:WaitForChild("Xp")
 
-	local lastXp = xpValue.Value
+	lastXp = xpValue.Value
 	xpValue:GetPropertyChangedSignal("Value"):Connect(function()
 		local newXp = xpValue.Value
 		local delta = newXp - lastXp
@@ -81,7 +110,7 @@ function XpPopup.Start()
 		if now - lastPopupTime < XpPopupConfig.PopupCooldown then return end
 		lastPopupTime = now
 
-		SpawnPopup()
+		SpawnPopup(delta)
 	end)
 end
 

@@ -197,20 +197,6 @@ function AnimationController.Start()
 		end
 	)
 
-	-- A character can stream in (StreamingEnabled) after the original
-	-- Play/Resume remotes for it already fired-and-dropped (character arrived
-	-- nil since it hadn't replicated to us yet) - the original identity is
-	-- lost at that point, so we can't retry those specific calls. Instead,
-	-- detect the character becoming locally visible and ask the server to
-	-- resync just that one character's animation state.
-	local zombies = workspace:WaitForChild("Functional")
-	:WaitForChild("Spawns")
-	:WaitForChild("Zombies")
-	
-	for _, zombie in zombies:GetDescendants() do
-		RequestAnimationsFor(zombie)
-	end
-	zombies.DescendantAdded:Connect(RequestAnimationsFor)
 end
 
 return AnimationController

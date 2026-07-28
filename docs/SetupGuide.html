@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Keyboard Escape Template — Setup &amp; Customization Guide</title>
+<title>+1 Jump Keyboard Escape Template — Setup &amp; Customization Guide</title>
 <style>
   @page { size: A4; margin: 20mm 18mm 22mm 18mm; }
   * { box-sizing: border-box; }
@@ -90,11 +90,11 @@
 <!-- ============ COVER ============ -->
 <section class="cover">
   <span class="tag">Setup &amp; Customization Guide</span>
-  <h1>Keyboard Escape Template</h1>
+  <h1>+1 Jump Keyboard Escape Template</h1>
   <div class="sub-title">A complete, no-programming-required walkthrough for configuring, rebranding, and balancing your copy of the template — done entirely inside Roblox Studio.</div>
   <p>This guide assumes no coding experience and no extra software. Every step tells you exactly which Explorer location to open, exactly what to change, and exactly what Studio screen to use. Anything that means editing a script uses a <span class="badge badge-code">SCRIPT</span> tag; anything done entirely inside Studio's Explorer/Properties uses a <span class="badge badge-studio">STUDIO</span> tag; anything done on the Roblox website uses a <span class="badge badge-web">WEBSITE</span> tag.</p>
   <div class="footer-note">
-    Covers: opening your place file under your own group · enabling required Roblox services · setting your Group ID · replacing every monetization ID with your own · balancing every knob in the game · admin access · adding Trails, Auras, and Obstacles. An optional appendix at the end covers Rojo, for anyone who prefers editing scripts in an external code editor.
+    Covers: opening your place file under your own group · enabling required Roblox services · setting your Group ID · replacing every monetization ID with your own · balancing every knob in the game · admin access · adding Trails, Auras, and Rings · setting up the UFO event. An optional appendix at the end covers Rojo, for anyone who prefers editing scripts in an external code editor.
   </div>
 </section>
 
@@ -110,8 +110,9 @@
   <li><span class="num">6</span> Giving Yourself Admin Access</li>
   <li><span class="num">7</span> Adding a New Trail</li>
   <li><span class="num">8</span> Adding a New Aura</li>
-  <li><span class="num">9</span> Adding a New Obstacle</li>
-  <li><span class="num">10</span> Pre-Publish Checklist</li>
+  <li><span class="num">9</span> Adding a New Ring</li>
+  <li><span class="num">10</span> Setting Up the UFO Event</li>
+  <li><span class="num">11</span> Pre-Publish Checklist</li>
   <li><span class="num">A</span> Appendix — Optional: Editing With Rojo</li>
 </ul>
 </section>
@@ -231,11 +232,12 @@ GroupRewardsConfig.XpReward = 15000     -- how much XP the reward grants</code><
 <table>
   <tr><th>Category</th><th>Entries</th><th>What it's for</th></tr>
   <tr><td><code>RebirthSkip</code></td><td>single ID</td><td>Skip the level requirement for your next rebirth.</td></tr>
-  <tr><td><code>SkipToStage</code></td><td><code>["2"]</code> through <code>["10"]</code></td><td>Instantly teleport to that stage via Robux.</td></tr>
+  <tr><td><code>SkipToStage</code></td><td><code>["2"]</code> through <code>["26"]</code></td><td>Instantly teleport to that stage via Robux (the game currently has 26 stages).</td></tr>
   <tr><td><code>ReviveToPreviousStage</code></td><td>single ID</td><td>Revive-in-place after dying.</td></tr>
   <tr><td><code>XpBoost</code></td><td>3 unnamed entries (list positions 1-3)</td><td>Temporary 2× XP boosts, increasing duration per tier.</td></tr>
   <tr><td><code>ServerBoost</code></td><td>5 unnamed entries (2×, 4×, 6×, 8×, 10× — see code comments)</td><td>Server-wide XP multiplier, benefits every player on the server.</td></tr>
-  <tr><td><code>PlusPercentSpeed</code></td><td><code>FirstOption</code> (2%), <code>SecondOption</code> (5%), <code>ThirdOption</code> (12%)</td><td>One-time flat Speed bonus based on the buyer's current Speed.</td></tr>
+  <tr><td><code>PlusPercentXp</code></td><td><code>FirstOption</code> (2%), <code>SecondOption</code> (5%), <code>ThirdOption</code> (12%)</td><td>One-time flat bonus applied to the buyer's current Xp stat (displayed to players as "Speed" — see Chapter 5.7).</td></tr>
+  <tr><td><code>x2Win</code></td><td>single ID</td><td>Doubles the Wins reward for the buyer's <i>current</i> stage only — a one-off consumable, separate from the permanent <code>GamePasses.WinsMultiplier.Double</code> pass above.</td></tr>
 </table>
 
 <div class="box tip">The <code>XpBoost</code> and <code>ServerBoost</code> entries are plain lists (no names) — replace the numbers in the same order, left to right, and don't change how many entries are in the list.</div>
@@ -270,19 +272,23 @@ GroupRewardsConfig.XpReward = 15000     -- how much XP the reward grants</code><
 
 <h3>5.3 Level / XP curve</h3>
 <table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/LevelConfig</td></tr></table>
-<pre><code>LevelConfig.BaseXp = 250       -- XP needed for level 1 -> 2
-LevelConfig.GrowthRate = 1.2   -- how much more each next level costs</code></pre>
-<p>Raising <code>BaseXp</code> makes the very first level-up take longer (and scales every level after it proportionally). Raising <code>GrowthRate</code> makes later levels cost disproportionately more than earlier ones — it steepens the whole curve rather than shifting it evenly. Levels up to 300 are pre-calculated in a lookup table in this same script for performance; if you change these two numbers you're changing the formula used beyond level 300 — for hand-tuning specific early levels, edit the table entries directly instead.</p>
+<pre><code>LevelConfig.BaseXp = 500        -- XP needed for level 1 -> 2 (main curve)
+LevelConfig.GrowthRate = 1.2    -- how much more each next level costs
+
+-- Levels 1..EarlyLevelCount use a cheaper, faster-climbing curve so new
+-- players aren't gated behind hundreds of 1-XP presses before anything
+-- interesting unlocks. It's tuned to meet the main curve seamlessly at
+-- EarlyLevelCount, so don't tune these in isolation from BaseXp/GrowthRate.
+LevelConfig.EarlyLevelCount = 10
+LevelConfig.EarlyBaseXp = 175
+LevelConfig.EarlyGrowthRate = 1.35
+LevelConfig.EarlyLevelDiscount = 3453</code></pre>
+<p>Raising <code>BaseXp</code> makes the very first level-up (past the early curve) take longer, and scales every level after it proportionally. Raising <code>GrowthRate</code> makes later levels cost disproportionately more than earlier ones — it steepens the whole curve rather than shifting it evenly. Levels up to 300 are pre-calculated in a lookup table (<code>XpThresholds</code>) in this same script for performance; if you change any of the numbers above, you're only changing the formula used beyond level 300 — for hand-tuning specific levels within that range, edit the table entries directly instead.</p>
 
 <h3>5.4 Stage teleport (skip) prices</h3>
-<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/TeleportConfig</td></tr></table>
-<table>
-<tr><th>Stage</th><th>Wins Cost</th></tr>
-<tr><td>2</td><td>2</td></tr><tr><td>3</td><td>6</td></tr><tr><td>4</td><td>20</td></tr>
-<tr><td>5</td><td>40</td></tr><tr><td>6</td><td>100</td></tr><tr><td>7</td><td>200</td></tr>
-<tr><td>8</td><td>300</td></tr><tr><td>9</td><td>600</td></tr><tr><td>10</td><td>1000</td></tr>
-</table>
-<p>The Wins price to skip straight to that stage (players can also pay Robux via the matching <code>SkipToStage</code> Developer Product — Chapter 4). Raising a stage's cost pushes players toward either grinding more or paying Robux; lowering it makes the grind path more attractive.</p>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/WinsConfig</td></tr></table>
+<div class="box tip">The Wins price to skip to a stage is <b>not</b> stored in <code>TeleportConfig</code> — it's read live from <code>WinsConfig.GetWinsForStage(stageNumber)</code>, the same table from 5.1 above. This keeps a stage's teleport cost permanently in sync with its own Win payout, with a single source of truth. To change what it costs (in Wins) to skip to a stage, edit <code>WinsConfig.WinsByStage</code> — there is nothing to change in <code>TeleportConfig</code> for this.</div>
+<p><span class="path">ReplicatedStorage/Shared/Configs/TeleportConfig</span> only holds UI metadata for the Teleport Stage menu now — one entry per stage (currently stages 2 through 26), each an <code>{ TeleportTo, UIcolor }</code> pair that drives one auto-generated frame in the menu. <code>TeleportTo</code> is the destination stage number; <code>UIcolor</code> is just the background tint of that frame. If you add a new stage, add a matching entry here so it shows up in the menu, and give it a <code>WinsConfig.WinsByStage</code> entry plus a <code>MonetizationConfig.DevProducts.SkipToStage</code> entry (Chapter 4) so both the Wins and Robux skip paths work.</p>
 
 <h3>5.5 Cosmetic prices &amp; power (Trails / Auras)</h3>
 <table>
@@ -303,19 +309,56 @@ LevelConfig.GrowthRate = 1.2   -- how much more each next level costs</code></pr
 </table>
 <p>Trail and Aura multipliers <b>stack multiplicatively</b> with everything else (Rebirth, Treadmill, boosts) when calculating XP-per-keypress. Raising <code>WinsCost</code> in either script makes that cosmetic more expensive; raising <code>Multiplier</code> makes it more powerful while equipped. Scripts: <span class="path">ReplicatedStorage/Shared/Configs/TrailsConfig</span> and <span class="path">ReplicatedStorage/Shared/Configs/AurasConfig</span>.</p>
 
-<h3>5.6 Everything that stacks into XP-per-press</h3>
+<h3>5.6 Base XP-per-press amount, and everything that multiplies it</h3>
+<table class="kv"><tr><td>Script to edit (base amount)</td><td class="path">ReplicatedStorage/Shared/Configs/XpPerPressConfig</td></tr></table>
+<pre><code>XpPerPressConfig.Options = {
+    [1]  = { StepAmount = 1,      WinsRequired = 0 },
+    [2]  = { StepAmount = 2,      WinsRequired = 3 },
+    [3]  = { StepAmount = 5,      WinsRequired = 15 },
+    ...
+    [17] = { StepAmount = 7500,   WinsRequired = 75_000_000 },
+    [18] = { StepAmount = 10_000, WinsRequired = 100_000_000 },
+}</code></pre>
+<p>Before any multipliers, each keycap press grants <code>StepAmount</code> base XP. The player's current option is whichever the highest-tier entry is that they've unlocked — unlocking happens automatically once the player has at least <code>WinsRequired</code> Wins (18 tiers total). These tiers correspond to physical option parts named <code>"1"</code> through <code>"18"</code> under <span class="path">Workspace/Functional/XpPerPressOptions</span> — the list index must match the part name.</p>
 <table class="kv"><tr><td>Script (informational)</td><td class="path">ReplicatedStorage/Shared/Packages/XpPerPress</td></tr></table>
-<p>This multiplies together, in order: Rebirth multiplier, Aura multiplier, Trail multiplier, personal Treadmill multiplier, temporary XP Boost (fixed 2× while active), Speed Pass tier, server-wide Server Boost, and any Admin-set multiplier. There's no single number to change here — this script just combines all the multipliers listed above.</p>
+<p>That base amount is then multiplied together with, in order: Rebirth multiplier, Aura multiplier, Trail multiplier, personal Treadmill multiplier, temporary XP Boost (fixed 2× while active), Speed Pass tier, server-wide Server Boost, and any Admin-set multiplier. There's no single number to change in this script — it just combines the base amount above with all the multipliers listed here.</p>
 
-<h3>5.7 Flat Speed-bonus purchase tiers</h3>
-<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/PlusPercentSpeedConfig</td></tr></table>
+<h3>5.7 Flat "Speed" (Xp stat) bonus purchase tiers</h3>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/PlusPercentXpConfig</td></tr></table>
 <pre><code>FirstOption  = 0.02  -- 2%
 SecondOption = 0.05  -- 5%
 ThirdOption  = 0.12  -- 12%</code></pre>
-<p>Each purchase grants a one-time flat bonus equal to this percentage of the player's <i>current</i> Speed stat at the moment of purchase. Raising these numbers makes each purchase grant a bigger permanent jump.</p>
+<p>Each purchase grants a one-time flat bonus equal to this percentage of the player's <i>current</i> <code>Xp</code> stat at the moment of purchase. Note that the player-facing leaderstat/UI label for the <code>Xp</code> stat is "Speed" — this is not a movement WalkSpeed bonus (see Chapter 5.10 for that), it's a bonus to the stat the UI happens to display under that name. Raising these numbers makes each purchase grant a bigger permanent jump.</p>
 
 <h3>5.8 Keycap sounds (cosmetic only)</h3>
 <p><span class="path">ReplicatedStorage/Shared/Configs/KeycapSoundConfig</span> — purely cosmetic, no balance impact. Each sound has a <code>Free</code> flag; non-free ones unlock together via the single <code>KeycapSounds.Unlock</code> entry from Chapter 4.</p>
+
+<h3>5.9 Jump count</h3>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/JumpConfig</td></tr></table>
+<pre><code>JumpConfig.BaseJumps = 1
+JumpConfig.JUMP_COOLDOWN = 0.15
+JumpConfig.MinJumpsForLandVfx = 2   -- combo length before the full landing VFX plays
+
+function JumpConfig.GetJumpsForLevel(level)
+    return math.max(level, JumpConfig.BaseJumps)
+end</code></pre>
+<p>How many mid-air jumps a player gets is uncapped and tied directly to their Level: level 1 is a normal single jump, level 2 is a double jump, level 3 a triple jump, and so on with no ceiling. To change the pacing, edit the formula in <code>GetJumpsForLevel</code> — for example dividing <code>level</code> by a constant would slow how quickly extra jumps are earned.</p>
+
+<h3>5.10 Walk speed</h3>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/SpeedConfig</td></tr></table>
+<pre><code>SpeedConfig.BaseSpeed = 16       -- WalkSpeed at level 1
+SpeedConfig.MaxSpeed = 300       -- WalkSpeed at MaxLevel and beyond
+SpeedConfig.MaxLevel = 150
+SpeedConfig.MinCustomSpeed = 1
+
+SpeedConfig.SpeedByLevel = {
+    [1] = 16, [2] = 18, [3] = 20, ... [150] = 300,
+}</code></pre>
+<p>WalkSpeed is applied server-side purely from the player's current Level via the <code>SpeedByLevel</code> lookup table, on spawn and on every level-up — it is no longer tied to equipped Trails (Trails instead boost XP-per-press, see 5.5). Players can also set their own custom speed via a Settings panel, clamped between <code>MinCustomSpeed</code> and whatever their level's max is. To retune the ramp, edit the <code>SpeedByLevel</code> table directly (it's precomputed for hand-tuning, same pattern as <code>LevelConfig.XpThresholds</code>).</p>
+
+<h3>5.11 Active Boosts HUD labels</h3>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/ActiveBoostsConfig</td></tr></table>
+<p>Drives the bottom-right "Active Boosts" widget that shows a countdown for whichever boosts are currently active (XP Boost, Server Boost, the two Admin boosts, UFO Event). Each entry has a <code>DisplayName</code> — rename it here to relabel what players see; this is the correct place to do it, not the controller script. Adding an entirely new boost is just a new entry in this list, no controller changes needed.</p>
 
 </section>
 
@@ -325,6 +368,18 @@ ThirdOption  = 0.12  -- 12%</code></pre>
 
 <div class="box step-goal">Unlock the in-game Admin Panel (press P) for yourself, so you can broadcast announcements and grant temporary server-wide boosts while testing or running events.</div>
 
+<h3>6.1 What the Admin Panel can do</h3>
+<p>The panel has five sections, each broadcast (via MessagingService) to every live server at once, not just your own:</p>
+<table>
+  <tr><th>Section</th><th>What it does</th></tr>
+  <tr><td>Speed Boost</td><td>Sets a server-wide multiplier on XP-per-press for a given duration (labelled "Speed" in the UI — this is the <code>Xp</code> stat, see 5.7/5.10).</td></tr>
+  <tr><td>Wins Boost</td><td>Sets a server-wide multiplier on Wins earned for a given duration.</td></tr>
+  <tr><td>Spawn Treadmills</td><td>Spawns a temporary event treadmill by name for a given duration, pulled from <span class="path">ReplicatedStorage/Shared/Assets/EventTreadmills</span> — the name typed must match a Model's name there (case-insensitive, like the UFO word below).</td></tr>
+  <tr><td>Spawn Events</td><td>Type <code>ufo</code> (any casing) plus a duration to start the UFO event server-wide (see Chapter 10).</td></tr>
+  <tr><td>Announcement</td><td>Broadcasts a message to every player on every server, attributed to your name.</td></tr>
+</table>
+
+<h3>6.2 Whitelisting yourself</h3>
 <table class="kv">
   <tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/AdminConfig</td></tr>
 </table>
@@ -417,41 +472,66 @@ Whitelist = {
 
 </section>
 
-<!-- ============ 9. OBSTACLES ============ -->
+<!-- ============ 9. RINGS ============ -->
 <section>
-<h2 id="s9">9. Adding a New Obstacle</h2>
+<h2 id="s9">9. Adding a New Ring</h2>
 
-<div class="box step-goal">Add a new moving hazard to a stage. This is the one content type that needs zero script edits — it's entirely done inside Studio.</div>
+<div class="box step-goal">Place a new XP-collectible Ring somewhere in the world. Rings are passive pickups players walk/jump through for a stage-scaled chunk of XP, on a per-player cooldown — this is the one content type that needs zero script edits, entirely done inside Studio.</div>
 
-<h3>Step 1 — Build the hazard model <span class="badge badge-studio">STUDIO</span></h3>
+<h3>Step 1 — Duplicate an existing Ring <span class="badge badge-studio">STUDIO</span></h3>
 <ol>
-  <li>Under <span class="path">ReplicatedStorage/Shared/Assets/Obstacles</span>, add a new Model containing your hazard's parts, e.g. name it <code>SpikeWall</code>.</li>
-  <li>Make sure it has a <code>PrimaryPart</code> set (or at least one regular Part inside it).</li>
+  <li>Find any existing Ring model already placed in the world (e.g. floating along a stage) and select it in the Explorer.</li>
+  <li><b>Duplicate</b> it and move the copy to wherever you want the new Ring.</li>
+  <li>Don't rename or restructure anything inside it — a Ring's collision part already carries the <code>RingHitbox</code> CollectionService tag, and its status text (the "+XP" / "Ready in …" label players see) lives on a sibling mesh part that must stay paired with that hitbox. Duplicating keeps both intact automatically.</li>
 </ol>
+<div class="box tip">That's the whole process for a basic placement — no script needs to be touched, and no tags need to be added by hand. The game automatically finds every part tagged <code>RingHitbox</code> in the world (see <span class="path">ReplicatedStorage/Shared/Configs/Tags</span>) and wires it up.</div>
 
-<h3>Step 2 — Create its movement lane <span class="badge badge-studio">STUDIO</span></h3>
-<ol>
-  <li>Under <span class="path">Workspace/Functional/ObstaclePaths</span>, add a new <b>Folder</b> — this represents one obstacle "lane."</li>
-  <li>Inside that Folder, add two Parts named exactly <code>StartCFrame</code> and <code>EndCFrame</code> — these mark where the obstacle starts and ends its movement. (Optionally add a third, <code>MidCFrame</code>, for a 3-point path.)</li>
-  <li>On the Folder itself, add these <b>Attributes</b> (Properties panel → Attributes → +):</li>
-</ol>
-<table>
-  <tr><th>Attribute</th><th>Type</th><th>Meaning</th></tr>
-  <tr><td><code>ModelName</code></td><td>String</td><td>Must exactly match the Model name from Step 1, e.g. <code>"SpikeWall"</code>.</td></tr>
-  <tr><td><code>SpawnRate</code></td><td>Number</td><td>Seconds between each spawn of this obstacle.</td></tr>
-  <tr><td><code>Speed</code></td><td>Number</td><td>Studs per second it travels along the lane.</td></tr>
-  <tr><td><code>Stage</code></td><td>Number (optional)</td><td>Which stage this belongs to, for death/revive banners.</td></tr>
-  <tr><td><code>Reverse</code></td><td>Boolean (optional)</td><td>Reverses the direction of travel.</td></tr>
-  <tr><td><code>FirstPathSpeed</code></td><td>Number (optional)</td><td>Only used if you added a <code>MidCFrame</code> — speed for the first leg of the path.</td></tr>
-</table>
-
-<div class="box tip">That's the whole process — no script needs to be touched. The game automatically discovers every Folder under <code>ObstaclePaths</code> and starts spawning that obstacle.</div>
+<h3>Step 2 — (Optional) tune the reward <span class="badge badge-code">SCRIPT</span></h3>
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/RingsConfig</td></tr></table>
+<pre><code>RingsConfig.CooldownSeconds = 90     -- per-player, per-ring reuse delay
+RingsConfig.MinBonusPercent = 0.05   -- reward at the earliest stage
+RingsConfig.MaxBonusPercent = 0.08   -- reward at the final stage
+RingsConfig.TotalStages = 26         -- must match your actual stage count</code></pre>
+<p>A Ring grants a percentage of the XP needed for the player's <i>next</i> level (not a flat number), so the reward naturally scales with how far along a player already is. That percentage itself scales linearly by how far along the map the Ring is placed — a Ring on stage 1 grants <code>MinBonusPercent</code>, a Ring on the final stage grants <code>MaxBonusPercent</code>, with stages in between interpolated. Which stage a Ring "belongs to" is worked out automatically from its position, not something you set manually. If you add or remove stages, update <code>TotalStages</code> to match.</p>
 
 </section>
 
-<!-- ============ 10. CHECKLIST ============ -->
+<!-- ============ 10. UFO EVENT ============ -->
 <section>
-<h2 id="s10">10. Pre-Publish Checklist</h2>
+<h2 id="s10">10. Setting Up the UFO Event</h2>
+
+<div class="box step-goal">Configure and geometry-check the admin-triggerable UFO event before you run it live — UFOs spawn and wander within a hand-set box in the Hub, so this is the one system whose numbers depend on your specific map layout.</div>
+
+<h3>10.1 How it works</h3>
+<p>An admin starts the event from the Admin Panel's "Spawn Events" section (Chapter 6.1) by typing <code>ufo</code> and a duration. For that duration, up to <code>MaxConcurrentUFOs</code> UFOs wander a rectangular area of the Hub; touching one abducts the player into a short beam sequence and awards Wins scaled to their Level bracket.</p>
+
+<table class="kv"><tr><td>Script to edit</td><td class="path">ReplicatedStorage/Shared/Configs/UFOEventConfig</td></tr></table>
+<pre><code>UFOEventConfig.MaxConcurrentUFOs = 5
+UFOEventConfig.SpawnHeight = 31.246       -- world Y every UFO hovers at
+UFOEventConfig.SpawnAreaMinX = -90        -- Hub Ground bounds UFOs
+UFOEventConfig.SpawnAreaMaxX = 90         -- spawn/wander within
+UFOEventConfig.SpawnAreaMinZ = 35
+UFOEventConfig.SpawnAreaMaxZ = 170
+UFOEventConfig.MinSpawnSeparation = 50    -- keeps two UFOs from stacking
+UFOEventConfig.WanderSpeed = 8            -- studs/second while unclaimed
+UFOEventConfig.CooldownSeconds = 1        -- per-player reuse delay</code></pre>
+<div class="box warn"><code>SpawnHeight</code> and the four <code>SpawnArea*</code> bounds were hand-picked to fit this template's Hub. If you reshape or replace the Hub, re-measure these against your new Ground part's position before running the event, or UFOs can spawn inside walls/props or off the playable area.</div>
+
+<h3>10.2 Reward by Level bracket</h3>
+<pre><code>UFOEventConfig.BracketSize = 10
+UFOEventConfig.MaxLevel = 150
+
+UFOEventConfig.WinsByBracket = {
+    [10] = 1_000,   [20] = 30_000,   [30] = 75_000,  ...
+    [140] = 1_900_000, [150] = 2_250_000,
+}</code></pre>
+<p>Wins awarded for an abduction are looked up by rounding the player's Level up to the top of its <code>BracketSize</code>-wide bracket (e.g. Level 24 uses the <code>[30]</code> entry). Add/adjust entries here to retune payouts; every 10-level bracket up to <code>MaxLevel</code> needs its own entry.</p>
+
+</section>
+
+<!-- ============ 11. CHECKLIST ============ -->
+<section>
+<h2 id="s11">11. Pre-Publish Checklist</h2>
 <p>Work through this list before you make the game public.</p>
 <ul class="checklist">
   <li>Place saved under your own Roblox group (Chapter 1), and opens with no red errors in the Output window.</li>
@@ -460,7 +540,8 @@ Whitelist = {
   <li>Every ID in <code>MonetizationConfig</code> has been replaced with a Developer Product you created in your own game (Chapter 4) — none are left as the template author's original numbers, and none were created as Game Passes.</li>
   <li>Balance values (Chapter 5) reviewed and adjusted to your liking — the shipped defaults are a reasonable starting point, not a requirement.</li>
   <li>Your own User ID is in <code>AdminConfig.Whitelist</code>, and <code>WHITELIST_ACTIVE</code> is set to <code>true</code> (Chapter 6).</li>
-  <li>Any new Trails/Auras/Obstacles you've added show up correctly and are equip/purchase-tested with a second test account (cosmetics equipped by one account shouldn't appear on another's screen incorrectly).</li>
+  <li>Any new Trails/Auras/Rings you've added show up correctly and are equip/purchase/claim-tested with a second test account (cosmetics equipped by one account shouldn't appear on another's screen incorrectly).</li>
+  <li>If you reshaped the Hub, <code>UFOEventConfig</code>'s spawn bounds were re-checked against the new geometry (Chapter 10).</li>
   <li>Play-tested a full loop end-to-end: earn Wins → buy a cosmetic → rebirth → teleport to a later stage → open the Admin Panel (if whitelisted) → confirm the global leaderboards populate after a minute or two.</li>
 </ul>
 

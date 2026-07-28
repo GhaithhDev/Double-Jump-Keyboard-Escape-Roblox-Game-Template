@@ -1,12 +1,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local Tags = require(ReplicatedStorage.Shared.Configs.Tags)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
+local TeleportService = require(ServerScriptService.Server.Teleport.TeleportService)
 
-local TELEPORT_OFFSET = Vector3.new(0, 3, 0)
 local DEBOUNCE_TIME = 1
 
 local DeathService = {}
@@ -48,12 +49,16 @@ function DeathService.KillPlayer(player: Player, stageNumber: number?)
 	end
 end
 
+
+
 local function OnDeathPartTouched(part, hit)
 	local character = hit.Parent
 	local player = character and Players:GetPlayerFromCharacter(character)
 	if not player then return end
-
-	DeathService.KillPlayer(player, part:GetAttribute("Stage"))
+	if debounce[player] then return end
+	local reviveStage = part:GetAttribute("Stage") or TeleportService.GetReviveStageFromPosition(character:GetPivot().Position)
+	
+	DeathService.KillPlayer(player, reviveStage)
 end
 
 function DeathService.Start()

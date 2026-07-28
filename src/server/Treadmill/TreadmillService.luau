@@ -417,8 +417,16 @@ end
 -- Only one spawn point exists, so a new spawn replaces whatever event
 -- treadmill is currently active rather than stacking/overlapping with it.
 function TreadmillService.SpawnEventTreadmill(name: string, duration: number)
-	local template = EVENT_TREADMILL_ASSETS:FindFirstChild(name)
-	if not template or not template:IsA("Model") then
+	local lowerName = name:lower()
+	local template: Model? = nil
+	for _, child in EVENT_TREADMILL_ASSETS:GetChildren() do
+		if child:IsA("Model") and child.Name:lower() == lowerName then
+			template = child
+			break
+		end
+	end
+
+	if not template then
 		warn(`TreadmillService: "{name}" has no matching Model in Assets.EventTreadmills - skipping`)
 		return
 	end

@@ -1,3 +1,4 @@
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -5,12 +6,15 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Net = require(ReplicatedStorage.Shared.Packages.Net)
 local NumberFormat = require(ReplicatedStorage.Shared.Packages.NumberFormat)
 local MonetizationConfig = require(ReplicatedStorage.Shared.Configs.MonetizationConfig)
+local Tags = require(ReplicatedStorage.Shared.Configs.Tags)
 local TeleportConfig = require(ReplicatedStorage.Shared.Configs.TeleportConfig)
+local WinsConfig = require(ReplicatedStorage.Shared.Configs.WinsConfig)
+local StageConfig = require(ReplicatedStorage.Shared.Configs.StageConfig)
 local DataManager = require(ServerScriptService.Server.Data.Manager)
 local MonetizationService = require(ServerScriptService.Server.Monetization.MonetizationService)
 local PressXpService = require(ServerScriptService.Server.PressXp.PressXpService)
 
-local TELEPORT_OFFSET = Vector3.new(0, 3, 0)
+local TELEPORT_OFFSET = Vector3.new(0, 8, 0)
 local WINS_KEY = "Wins"
 
 local TeleportService = {}
@@ -25,12 +29,33 @@ local pendingRevive: { [Player]: number } = {}
 -- TeleportController, which generates the stage frames from the same config)
 -- - no need to cache it into a separate lookup table, just search it directly.
 local function getStageConfig(stageNumber: number): TeleportConfig.StageEntry?
-	for _, item in TeleportConfig do
+	for _, item in TeleportConfig.Stages do
 		if item.TeleportTo == stageNumber then
 			return item
 		end
 	end
 	return nil
+end
+
+-- Player-facing messages should always read the stage's name, not its raw
+-- number - falls back to the number itself for any stage StageConfig doesn't
+-- have a name for.
+local function getStageName(stageNumber: number): string
+	return StageConfig.GetName(stageNumber) or tostring(stageNumber)
+end
+
+local function GetTeleportPositionFromStageNum(stageNum: number)
+	local winParts = {}
+	for _, winPart in CollectionService:GetTagged(Tags.WIN_PART) do
+		if tonumber(winPart:GetAttribute("Stage")) == stageNum then
+			table.insert(winParts,winPart)
+		end
+	end
+	if #winParts < 2 then
+		warn("there are less thena 2 win parts for stage number " .. stageNum)
+		return
+	end
+	return ((winParts[1].Position + winParts[2].Position) /2) + TELEPORT_OFFSET
 end
 
 local function teleportPlayerToStage(player: Player, stageNumber: number)
@@ -40,40 +65,63 @@ local function teleportPlayerToStage(player: Player, stageNumber: number)
 		return
 	end
 
-	local part = workspace.Functional.TeleportStages:FindFirstChild(tostring(stageNumber))
-	if not part then
-		warn(`TeleportService: no TeleportStages part found for stage {stageNumber}`)
-		return
-	end
+	local position = GetTeleportPositionFromStageNum(stageNumber)
+	if not position then return end
 
-	character:PivotTo(part.CFrame + TELEPORT_OFFSET)
+	character:PivotTo(CFrame.new(position))
 end
 
 local function onRequestWinsTeleport(player: Player, stageNumber: number)
 	stageNumber = tonumber(stageNumber) :: number
 	local stage = stageNumber and getStageConfig(stageNumber)
 	if not stage then
-		Net:RemoteEvent("Notify"):FireClient(player, "error", `Stage {stageNumber} isn't available.`)
+		Net:RemoteEvent("Notify"):FireClient(player, "error", `Stage {getStageName(stageNumber)} isn't available.`)
+		return
+	end
+
+	local winsCost = WinsConfig.GetWinsForStage(stageNumber)
+	if not winsCost then
+		Net:RemoteEvent("Notify"):FireClient(player, "error", `Stage {getStageName(stageNumber)} isn't available.`)
 		return
 	end
 
 	local wins = DataManager.Get(player, WINS_KEY) or 0
-	if wins < stage.WinsCost then
-		Net:RemoteEvent("Notify"):FireClient(player, "error", `You need {NumberFormat.Format(stage.WinsCost)} Wins to teleport to Stage {stageNumber}!`)
+	if wins < winsCost then
+		Net:RemoteEvent("Notify"):FireClient(player, "error", `You need {NumberFormat.Format(winsCost)} Wins to teleport to Stage {getStageName(stageNumber)}!`)
 		return
 	end
 
-	DataManager.Add(player, WINS_KEY, -stage.WinsCost)
+	DataManager.Add(player, WINS_KEY, -winsCost)
 	PressXpService.RecheckEquippedOption(player)
 	teleportPlayerToStage(player, stageNumber)
-	Net:RemoteEvent("Notify"):FireClient(player, "success", `Teleported to Stage {stageNumber}!`)
+	Net:RemoteEvent("Notify"):FireClient(player, "success", `Teleported to Stage {getStageName(stageNumber)}!`)
+end
+
+function TeleportService.GetReviveStageFromPosition(playerPosition: Vector3)
+	local closestBehindPart : BasePart
+	local closestBehindPartDistance: number
+	for _, winPart in CollectionService:GetTagged(Tags.WIN_PART) do
+		local isPartBehindPlayer = winPart.Position.Z > playerPosition.Z
+		if not isPartBehindPlayer then continue end
+		local distance = winPart.Position.Z - playerPosition.Z 
+		if not closestBehindPartDistance or distance < closestBehindPartDistance then
+			closestBehindPartDistance = distance
+			closestBehindPart = winPart
+		end
+	end
+	if not closestBehindPart then
+		warn("No win parts are behind player, maybe you are trying to get revive position while player is in base?")
+		return
+	end
+	print(tonumber(closestBehindPart:GetAttribute("Stage")))
+	return tonumber(closestBehindPart:GetAttribute("Stage"))
 end
 
 local function onRequestRobuxTeleport(player: Player, stageNumber: number)
 	stageNumber = tonumber(stageNumber) :: number
 	local stage = stageNumber and getStageConfig(stageNumber)
 	if not stage then
-		Net:RemoteEvent("Notify"):FireClient(player, "error", `Stage {stageNumber} isn't available.`)
+		Net:RemoteEvent("Notify"):FireClient(player, "error", `Stage {getStageName(stageNumber)} isn't available.`)
 		return
 	end
 
@@ -114,7 +162,7 @@ local function onRevivePurchased(player: Player)
 	end
 
 	teleportPlayerToStage(player, stageNumber)
-	Net:RemoteEvent("Notify"):FireClient(player, "success", `Revived at Stage {stageNumber}!`)
+	Net:RemoteEvent("Notify"):FireClient(player, "success", `Revived at Stage {getStageName(stageNumber)}!`)
 end
 
 function TeleportService.Start()
@@ -125,7 +173,7 @@ function TeleportService.Start()
 		if stageNumber and productId ~= 0 then
 			MonetizationService.RegisterConsumable(productId, function(player: Player)
 				teleportPlayerToStage(player, stageNumber)
-				Net:RemoteEvent("Notify"):FireClient(player, "success", `Teleported to Stage {stageNumber}!`)
+				Net:RemoteEvent("Notify"):FireClient(player, "success", `Teleported to Stage {getStageName(stageNumber)}!`)
 			end)
 		end
 	end

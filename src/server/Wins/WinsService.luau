@@ -60,6 +60,28 @@ local function InitWinPart(part)
 	billboardGui.AmountofWins.Text = "+" .. NumberFormat.Format(displayedWins) .. " Wins"
 end
 
+-- Shared entry point for granting Wins outside a stage win-part (e.g. the UFO
+-- event) - applies the same multiplier stack (double-wins, admin) as a normal
+-- win, updates the equipped press option, and fires WinAwarded so the client
+-- shows the usual +Wins popup and teleports back to spawn (see
+-- WinsTeleportController - the client owns physics simulation of its own
+-- network-owned character, so pivoting it here on the server would fight that
+-- simulation instead of just moving it).
+function WinsService.GrantWins(player: Player, amount: number)
+	if WinsMultiplierService.HasDoubleWins(player) then
+		amount *= 2
+	end
+
+	-- Admin multiplier can be a non-whole number (arbitrary TextBox input),
+	-- unlike the flat multipliers above - floor to keep Wins a clean integer.
+	amount = math.floor(amount * AdminService.GetWinsMultiplier())
+
+	DataManager.Add(player, "Wins", amount)
+	PressXpService.RecheckEquippedOption(player)
+
+	Net:RemoteEvent("WinAwarded"):FireClient(player)
+end
+
 -- Shared by both the immediate-grant path and the x2Win purchase-confirmed
 -- path so they always apply the same multiplier stack.
 local function grantStageWins(player: Player, stage: number, extraMultiplier: number?)
@@ -69,26 +91,11 @@ local function grantStageWins(player: Player, stage: number, extraMultiplier: nu
 		return
 	end
 
-	if WinsMultiplierService.HasDoubleWins(player) then
-		winsAmount *= 2
-	end
-
 	if extraMultiplier then
 		winsAmount *= extraMultiplier
 	end
 
-	-- Admin multiplier can be a non-whole number (arbitrary TextBox input),
-	-- unlike the flat multipliers above - floor to keep Wins a clean integer.
-	winsAmount = math.floor(winsAmount * AdminService.GetWinsMultiplier())
-
-	DataManager.Add(player, "Wins", winsAmount)
-	PressXpService.RecheckEquippedOption(player)
-
-	-- Teleporting back to spawn is done client-side (see WinsTeleportController) -
-	-- the client owns physics simulation of its own network-owned character, so
-	-- pivoting it here on the server fights that simulation instead of just
-	-- moving it.
-	Net:RemoteEvent("WinAwarded"):FireClient(player)
+	WinsService.GrantWins(player, winsAmount)
 end
 
 local function OnWinHitboxTouched(part, hit)
