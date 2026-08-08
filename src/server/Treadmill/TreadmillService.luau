@@ -36,6 +36,9 @@ local runAnimTracks: { [Player]: AnimationTrack } = {}
 local trackedCharacter: { [Player]: Model } = {}
 local standingMultiplier: { [Player]: number } = {}
 local gateDebounce: { [Player]: boolean } = {}
+local trackedAnimator: { [Player]: Animator } = {}
+local lastTimePos: { [Player]: number } = {}
+local appliedSpeedMultiplier: { [Player]: number } = {}
 
 local function aabbOverlap(centerA: Vector3, halfA: Vector3, centerB: Vector3, halfB: Vector3, margin: number): boolean
 	local delta = centerA - centerB
@@ -349,25 +352,14 @@ local function updateTreadmills()
 		local ownerId = treadmill:GetAttribute("OwnerId")
 		local multiplier = treadmill:GetAttribute("Multiplier") or 1
 		local passId = treadmill:GetAttribute(ATTR_REQUIRES_GAMEPASS) and treadmill:GetAttribute(ATTR_GAMEPASS_NAME)
-		local rebirthRequirement = treadmill:GetAttribute("RebirthRequirement")
 
 		for plr in findStandingPlayers(treadmill) do
-			if currentlyStanding[plr] then
-				continue
-			end -- already claimed by a higher-priority event treadmill
-			if ownerId and ownerId ~= 0 and ownerId ~= plr.UserId then
-				continue
-			end -- someone else's personal treadmill: scenery only
-			local playerRebirth = DataManager.Get(plr, "Rebirths") or 0
+			if currentlyStanding[plr] then continue end -- already claimed by a higher-priority event treadmill
+			if ownerId and ownerId ~= 0 and ownerId ~= plr.UserId then continue end -- someone else's personal treadmill: scenery only
 
 			if passId and not MonetizationService.OwnsPass(plr, "Treadmills", passId) then
 				notifyAndPromptLockedTreadmill(plr, passId)
 				continue -- locked: no multiplier/XP benefit for non-owners
-			end
-
-			if rebirthRequirement and playerRebirth < rebirthRequirement then
-				onRebirthLocked(plr, rebirthRequirement)
-				continue
 			end
 
 			currentlyStanding[plr] = { multiplier = multiplier, treadmill = treadmill }
@@ -377,32 +369,52 @@ local function updateTreadmills()
 	for _, plr in Players:GetPlayers() do
 		local standing = currentlyStanding[plr]
 		local multiplier = standing and standing.multiplier
-
 		if multiplier then
 			if standingMultiplier[plr] ~= multiplier then
 				DataManager.SyncToClient(plr, "TreadmillMultiplier", multiplier)
 			end
 			standingMultiplier[plr] = multiplier
+
 			local track = getOrCreateRunTrack(plr)
-			if track and not track.IsPlaying then
-				print(track)
-				print("playing run track")
-				track:Play()
+			local desiredSpeed = math.clamp(multiplier / 2, 1, 5)
+
+			if track then
+				local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+				local liveAnimator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+				local reallyPlaying = false
+				if liveAnimator then
+					for _, t in liveAnimator:GetPlayingAnimationTracks() do
+						if t == track then
+							reallyPlaying = true
+							break
+						end
+					end
+				end
+
+				if not reallyPlaying then
+					track = getOrCreateRunTrack(plr, true)
+					if track then
+						track:Play(0.15)
+						track:AdjustSpeed(desiredSpeed)
+						appliedSpeedMultiplier[plr] = multiplier
+					end
+				elseif appliedSpeedMultiplier[plr] ~= multiplier then
+					track:AdjustSpeed(desiredSpeed)
+					appliedSpeedMultiplier[plr] = multiplier
+				end
 			end
+
 			LevelService.GrantXp(plr, XpPerPress.GetAmountForPlayer(plr))
 		else
 			if standingMultiplier[plr] ~= nil then
 				DataManager.SyncToClient(plr, "TreadmillMultiplier", 1)
 			end
 			standingMultiplier[plr] = nil
+			appliedSpeedMultiplier[plr] = nil
 			local track = runAnimTracks[plr]
-			if track and track.IsPlaying then
-				track:Stop()
-			end
+			if track and track.IsPlaying then track:Stop() end
 		end
 
-		-- Auto-despawn a player's personal treadmill the moment they're no longer
-		-- standing on it (walked off, or an event treadmill took over that spot).
 		local ownTreadmill = ownedTreadmills[plr]
 		if ownTreadmill and (not standing or standing.treadmill ~= ownTreadmill) then
 			destroyPlayerTreadmill(plr)
