@@ -12,6 +12,15 @@ local Template = {
 	EquippedAura = "",
 	EquippedKeycapSound = "Alpaca",
 	XpBoostExpiresAt = 0,
+
+	ItemShopStockId = 0,
+	ItemShopPurchases = {},
+	OwnedItems = {},
+	EquippedItems = {},
+	ItemEquipSlots = 10,
+	PendingGiftTargetUserId = 0,
+	PendingItemPurchaseName = "",
+	PendingGiftItemName = "",
 }
 
 return Template

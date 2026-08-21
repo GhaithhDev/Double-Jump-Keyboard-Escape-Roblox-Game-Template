@@ -7,6 +7,7 @@ local XpPerPressConfig = require(ReplicatedStorage.Shared.Configs.XpPerPressConf
 local RebirthConfig = require(ReplicatedStorage.Shared.Configs.RebirthConfig)
 local TrailsConfig = require(ReplicatedStorage.Shared.Configs.TrailsConfig)
 local AurasConfig = require(ReplicatedStorage.Shared.Configs.AurasConfig)
+local ItemsConfig = require(ReplicatedStorage.Shared.Configs.ItemsConfig)
 
 local XpPerPress = {}
 
@@ -23,6 +24,17 @@ end
 
 local function getTrailsMultiplier(stats: { [string]: any }): number
 	return TrailsConfig.GetMultiplierForEquipped(stats.EquippedTrail or "")
+end
+
+-- Server: recomputed fresh from the live EquippedItems table every call
+-- (authoritative). Client: reads the replicated PlayerData.ItemsMultiplier
+-- value ItemsInventoryService syncs on every equip/unequip (display/
+-- prediction only - the server path above is what actually grants XP).
+local function getItemsMultiplier(stats: { [string]: any }): number
+	if RunService:IsServer() then
+		return ItemsConfig.GetMultiplierForEquipped(stats.EquippedItems or {})
+	end
+	return stats.ItemsMultiplier or 1
 end
 
 -- Server: reads TreadmillService's live state. Client: reads the replicated
@@ -109,7 +121,7 @@ end
 
 local function calculateAmount(stats: { [string]: any }): number
 	local baseAmount = XpPerPressConfig.GetStepAmount(stats.EquippedPressOption or XpPerPressConfig.DefaultOption)
-	local multiplier = getRebirthMultiplier(stats) * getAurasMultiplier(stats) * getTrailsMultiplier(stats) * getTreadmillMultiplier(stats) * getXpBoostMultiplier(stats) * getSpeedPassMultiplier(stats) * getServerBoostMultiplier() * getAdminXpMultiplier()
+	local multiplier = getRebirthMultiplier(stats) * getAurasMultiplier(stats) * getTrailsMultiplier(stats) * getItemsMultiplier(stats) * getTreadmillMultiplier(stats) * getXpBoostMultiplier(stats) * getSpeedPassMultiplier(stats) * getServerBoostMultiplier() * getAdminXpMultiplier()
 	return math.floor(baseAmount * multiplier)
 end
 
@@ -125,6 +137,7 @@ function XpPerPress.GetAmountForPlayer(player: Player): number
 		Rebirths = DataManager.Get(player, "Rebirths"),
 		EquippedTrail = DataManager.Get(player, "EquippedTrail"),
 		EquippedAura = DataManager.Get(player, "EquippedAura"),
+		EquippedItems = DataManager.Get(player, "EquippedItems"),
 		Player = player,
 	})
 end
@@ -143,6 +156,7 @@ function XpPerPress.GetAmountForLocalPlayer(): number
 	local equippedAuraValue = playerData and playerData:FindFirstChild("EquippedAura")
 	local xpBoostRemainingValue = playerData and playerData:FindFirstChild("XpBoostRemainingSeconds")
 	local speedPassMultiplierValue = playerData and playerData:FindFirstChild("SpeedPassMultiplier")
+	local itemsMultiplierValue = playerData and playerData:FindFirstChild("ItemsMultiplier")
 
 	return calculateAmount({
 		EquippedPressOption = equippedValue and equippedValue.Value,
@@ -152,6 +166,7 @@ function XpPerPress.GetAmountForLocalPlayer(): number
 		EquippedTrail = equippedTrailValue and equippedTrailValue.Value,
 		EquippedAura = equippedAuraValue and equippedAuraValue.Value,
 		SpeedPassMultiplier = speedPassMultiplierValue and speedPassMultiplierValue.Value,
+		ItemsMultiplier = itemsMultiplierValue and itemsMultiplierValue.Value,
 	})
 end
 

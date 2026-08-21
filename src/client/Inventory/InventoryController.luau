@@ -176,20 +176,35 @@ function InventoryController.Start()
 
 	local trailsScrolling = inventoryFrame:WaitForChild("Trails")
 	local aurasScrolling = inventoryFrame:WaitForChild("Auras")
+	local itemsFrame = inventoryFrame:WaitForChild("ItemsFrame")
 	local openTrailButton = inventoryFrame:WaitForChild("OpenTrailButton"):FindFirstChildOfClass("TextButton")
 	local openAurasButton = inventoryFrame:WaitForChild("OpenAurasButton"):FindFirstChildOfClass("TextButton")
+	local openItemsButton = inventoryFrame:WaitForChild("OpenItemsButton"):FindFirstChildOfClass("TextButton")
+
+	-- Three-way tab: each button shows only its own panel and hides the
+	-- other two. ItemsInventoryController wires its own second listener on
+	-- openItemsButton to refresh its data - this block only owns visibility.
+	local function showPanel(panel: Instance)
+		trailsScrolling.Visible = panel == trailsScrolling
+		aurasScrolling.Visible = panel == aurasScrolling
+		itemsFrame.Visible = panel == itemsFrame
+	end
 
 	if openTrailButton then
 		openTrailButton.Activated:Connect(function()
-			trailsScrolling.Visible = true
-			aurasScrolling.Visible = false
+			showPanel(trailsScrolling)
 		end)
 	end
 
 	if openAurasButton then
 		openAurasButton.Activated:Connect(function()
-			aurasScrolling.Visible = true
-			trailsScrolling.Visible = false
+			showPanel(aurasScrolling)
+		end)
+	end
+
+	if openItemsButton then
+		openItemsButton.Activated:Connect(function()
+			showPanel(itemsFrame)
 		end)
 	end
 

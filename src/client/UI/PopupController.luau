@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 
 local SoundUtils = require(ReplicatedStorage.Shared.Packages.SoundUtils)
+local Vector3Utils = require(ReplicatedStorage.Shared.Packages.Vector3Utils)
 
 local LocalPlayer = Players.LocalPlayer
 
@@ -174,17 +175,31 @@ end
 -- the player walks within range - only parts whose name matches an
 -- already-registered popup (present in restingPositions) are wired.
 local function startProximityTriggers(mainGui: Instance)
-	local openFramesFolder = workspace:FindFirstChild("Functional") and workspace.Functional:FindFirstChild("OpenFrames")
+	local openFramesFolder = workspace:WaitForChild("Functional") and workspace.Functional:WaitForChild("OpenFrames")
 	if not openFramesFolder then return end
 
 	local triggers: { { Part: BasePart, Frame: Frame } } = {}
-	for _, part in openFramesFolder:GetChildren() do
-		if not part:IsA("BasePart") then continue end
+	local function OnFramePartsAdded(part)
+		if not part:IsA("BasePart") then return end
 		local frame = mainGui:FindFirstChild(part.Name)
 		if frame and frame:IsA("Frame") and restingPositions[frame] then
 			table.insert(triggers, { Part = part, Frame = frame })
 		end
 	end
+	local function OnFramePartRemoved(part)
+		for i , trigger in ipairs(triggers) do
+			if trigger.Part == part then
+				table.remove(triggers,i)
+			end
+		end
+	end
+	
+	for _, part in openFramesFolder:GetChildren() do
+		OnFramePartsAdded(part)
+	end
+	openFramesFolder.ChildAdded:Connect(OnFramePartsAdded)
+	openFramesFolder.ChildRemoved:Connect(OnFramePartRemoved)
+
 	if #triggers == 0 then return end
 
 	local playerInsideZone: { [BasePart]: boolean } = {}
@@ -193,13 +208,11 @@ local function startProximityTriggers(mainGui: Instance)
 		while true do
 			local character = LocalPlayer.Character
 			local rootPart = character and character:FindFirstChild("HumanoidRootPart")
-
+			if not rootPart then continue end
 			for _, trigger in triggers do
 				local part, frame = trigger.Part, trigger.Frame
 				local wasInside = playerInsideZone[part] or false
-				local radius = part:GetAttribute("Radius") or DEFAULT_PROXIMITY_RADIUS
-				local isInside = rootPart ~= nil and (rootPart.Position - part.Position).Magnitude <= radius
-
+				local isInside = Vector3Utils.isInsideBox(rootPart.Position, part)
 				if isInside and not wasInside then
 					if not frame.Visible then
 						openedByProximity[frame] = true

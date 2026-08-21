@@ -46,7 +46,9 @@ return {
 
 	DevProducts = {
 		RebirthSkip = 3612136033,
-		
+		Restock = 3709166608,
+		UpgradeItemSlot = 3709166565,
+
 		SkipToStage = {
 			["2"] = 3612135554,
 			["3"] = 3612135565, 
@@ -91,6 +93,31 @@ return {
         	3612135806, --10x
     	},
 
+		-- Keyed by Rarity, not item name - every item of a rarity shares one
+		Items = {
+			Common = 3709170935,
+			UnCommon = 3709170993,
+			Rare = 3709171124,
+			Epic = 3709171206,
+			Legendary = 3709171320,
+			Mythic = 3709171407,
+			Secret = 3709171446,
+		},
+		GiftItems = {
+			Common = 3709171497,
+			UnCommon = 3709171533,
+			Rare = 3709171574,
+			Epic = 3709171631,
+			Legendary = 3709171673,
+			Mythic = 3709171705,
+			Secret = 3709171753,
+		},
+		GiftTreadmills = {
+			Gold = 3707895330,
+			Diamond = 3707895379,
+			Zombie = 3707895480,
+			Admin = 3707895543,
+		},
 		PlusPercentXp = {
 			FirstOption = 3612135728,
 			SecondOption = 3612135742,
